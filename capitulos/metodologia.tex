@@ -1,113 +1,471 @@
-\chapter{Metodologia} \label{cap:proposta}
+\chapter{Metodologia}\label{cap:proposta}\label{cap:metodologia}
 
-    Este capítulo descreve os procedimentos empregados para avaliar as codificações construídas no \autoref{cap:formulacao}. A apresentação restringe-se aos métodos: o que foi observado por meio deles é objeto do \autoref{cap:resultados}.
+Este capítulo descreve os procedimentos empregados para avaliar as codificações construídas no \autoref{cap:formulacao}: como as instâncias são geradas, como a solução de referência é obtida, como os parâmetros são fixados, como o estado variacional é preparado e decodificado e por que cada métrica foi escolhida. O que foi observado com esses procedimentos, a discussão do que cada resultado significa e as decisões que dele decorreram são objeto do \autoref{cap:resultados}.
 
+Duas decisões de método foram tomadas a partir de observações feitas durante o trabalho: a regra de escolha das penalidades e o critério de comparação pela rota decodificada, e não pela energia. Este capítulo as apresenta como procedimento; a evidência e a discussão que as motivaram estão no \autoref{cap:resultados}.
+
+% ===========================================================================
 \section{Delineamento}\label{sec:met_delineamento}
 
-    As simulações realizadas respondem a três perguntas distintas, que exigem instrumentos diferentes e admitem respostas independentes.
+O trabalho experimental foi conduzido em duas fases, que acompanham a evolução das codificações do \autoref{cap:formulacao}. A primeira reúne as codificações anteriores ao Hamiltoniano modular: o mapeamento direto do QUBO em qumodes, aplicado ao TSP e construído na biblioteca QuTiP; e a codificação por níveis de Fock, com um qumode por cidade e corte $R\cdot K$, aplicada ao TSP e, em instâncias pequenas, ao VRP. No TSP, essa codificação coincide com o uso de qumodes como qudits, e o Hamiltoniano modular da segunda fase resolve esse impasse. As simulações dessa fase foram refeitas nas instâncias com tempo de execução viável, com a máxima continuidade em relação às originais, e seus Hamiltonianos foram resolvidos apenas por solução exata. Na segunda, o Hamiltoniano modular, que contempla o VRP capacitado e contém o TSP como caso de um veículo, foi submetido à diagonalização exata e ao algoritmo variacional. O \autoref{cap:resultados} segue a mesma divisão, e o impasse observado na primeira fase, discutido ali, motiva a segunda.
 
-    A primeira diz respeito à codificação: o espectro do Hamiltoniano contém a solução do problema, isto é, o estado de energia mínima, uma vez decodificado, corresponde a uma solução ótima? A resposta é obtida por diagonalização exata, sem envolvimento de qualquer algoritmo de otimização.
+As simulações respondem a três perguntas, que exigem instrumentos diferentes e admitem respostas independentes.
 
-    Em relação ao algoritmo, coloca-se a segunda questão: será que um procedimento variacional consegue preparar esse estado aproximadamente? Essa resposta não decorre diretamente da anterior, uma vez que uma codificação correta pode permanecer inacessível a estados parametrizados de profundidade finita.
+\begin{itemize}
+    \item \textbf{Codificação.} O estado de energia mínima, uma vez decodificado, corresponde a uma solução ótima? A resposta vem da diagonalização exata, sem algoritmo de otimização.
+    \item \textbf{Algoritmo.} Um procedimento variacional de profundidade finita prepara estados dos quais se extraem rotas ótimas ou boas? A resposta não decorre da anterior, porque uma codificação correta pode permanecer inacessível a estados parametrizados.
+    \item \textbf{Custo da representação.} Quantos modos, que dimensão de truncamento e que dimensão do espaço de estados cada codificação exige? Essa pergunta é comparativa e admite tratamento parcialmente analítico.
+\end{itemize}
 
-    Resta o custo da representação, medido em número de modos, dimensão de truncamento e dimensão do espaço de estados. Essa terceira questão é comparativa entre as três codificações e admite tratamento parcialmente analítico.
+Separar as três perguntas permite atribuir cada falha à sua origem. Se o fundamental decodifica uma rota subótima, nenhum algoritmo variacional corrigiria isso; se o fundamental decodifica a rota ótima e o VQE não, a limitação está no circuito ou na otimização. A \autoref{fig:met_fluxo} resume o fluxo comum a todos os experimentos.
 
-    Separar essas questões é fundamental. Sem isso, as falhas observadas, sejam elas devidas ao processo de otimização ou a limitações da codificação, não poderiam ser atribuídas à sua origem, o que comprometeria as conclusões do trabalho.
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      font=\small,
+      caixa/.style={draw, rounded corners=3pt, align=center, minimum height=11mm,
+                    text width=42mm, inner sep=3pt},
+      destaque/.style={caixa, very thick, fill=gray!12, text width=30mm},
+      seta/.style={-{Stealth[length=2.2mm]}, thick},
+      node distance=7mm and 10mm]
+    \node[caixa, text width=24mm] (inst) {\textbf{Instância}\\\footnotesize\texttt{graphs.py}, semente 42};
+    \node[caixa, right=of inst] (diag) {\textbf{Diagonalização}\\\footnotesize estado fundamental e $E_0$};
+    \node[caixa, above=of diag] (enum) {\textbf{Enumeração exaustiva}\\\footnotesize lista $L$ de soluções e $z^\ast$};
+    \node[caixa, below=of diag] (vqe)  {\textbf{VQE}\\\footnotesize estado $\ket{\psi(\boldsymbol{\xi})}$ e energia $E$};
+    \node[caixa, text width=28mm, right=of diag, yshift=-9mm] (dec)
+         {\textbf{Decodificação}\\\footnotesize soluções e suas probabilidades};
+    \node[destaque, right=of dec, yshift=4mm] (comp)
+         {\textbf{Comparação}\\\footnotesize rota ótima ou boa?\\ posição, gap, $\rho$\\ $E-E_0$};
+    \draw[seta] (inst.east) -- ++(4mm,0) |- (enum.west);
+    \draw[seta] (inst.east) -- (diag.west);
+    \draw[seta] (inst.east) -- ++(4mm,0) |- (vqe.west);
+    \draw[seta] (diag.east) -| ([xshift=-6mm]dec.north);
+    \draw[seta] (vqe.east)  -| ([xshift=-6mm]dec.south);
+    \draw[seta] (dec.east) -- (dec.east -| comp.west);
+    \draw[seta] (enum.east) -| node[pos=0.25, above, font=\footnotesize]
+         {referência: não usa o Hamiltoniano} (comp.north);
+  \end{tikzpicture}
+  \caption{Fluxo comum aos experimentos. A enumeração exaustiva, a diagonalização exata e o VQE partem da mesma instância; a enumeração não usa o Hamiltoniano e serve de referência independente para a comparação.}
+  \label{fig:met_fluxo}
+\end{figure}
 
+A enumeração não passa pelo Hamiltoniano nem pela decodificação, e por isso serve de referência independente para os outros dois caminhos.
+
+% ===========================================================================
 \section{Instâncias}\label{sec:met_instancias}
 
-    As instâncias são grafos completos com pesos, gerados computacionalmente a partir de semente fixa, de modo que toda execução relatada neste trabalho seja reproduzível. A semente é registrada junto aos resultados, e a mesma instância é empregada em todas as configurações comparadas, para que diferenças observadas não sejam atribuíveis à variação do problema.
+As instâncias são grafos completos euclidianos gerados a partir de semente fixa, de modo que toda execução relatada seja reprodutível. A mesma instância é empregada em todas as configurações comparadas, para que diferenças observadas não se devam à variação do problema.
 
-    A exigência de grafos completos não restringe a classe de instâncias tratadas. Um grafo não completo é completado atribuindo-se a cada aresta ausente um peso $W$ suficientemente grande para que nenhuma solução ótima a utilize, procedimento usual em problemas de roteamento \cite{reinelt2001traveling, hahsler2008tsp}. Como uma solução viável do grafo original percorre cada aresta no máximo duas vezes, o que ocorre em rotas de uma única cidade, é suficiente tomar $W$ superior ao dobro da soma dos pesos das arestas existentes: qualquer solução que empregue uma aresta ausente custa então mais que qualquer solução que a evite, e as soluções ótimas do grafo completado coincidem com as do original. Se o grafo original não admite nenhuma solução que use apenas arestas existentes, o custo ótimo do grafo completado ultrapassa esse limiar, o que sinaliza a inviabilidade. Cabe observar que $W$ integra $d_{\max}$ e, portanto, a cota da \autoref{prop:form_fock_corretude}, de modo que valores desnecessariamente elevados exigem pesos de penalização igualmente elevados.
+\textbf{Geração.} O módulo \texttt{graphs.py} (classe \texttt{Graph}) procede da seguinte forma:
+\begin{enumerate}
+    \item fixa a semente do gerador de números aleatórios;
+    \item sorteia as coordenadas das $C$ cidades com distribuição uniforme no quadrado $[-10, 10]^2$ e fixa o depósito na origem;
+    \item calcula a matriz de distâncias euclidianas, simétrica;
+    \item sorteia as demandas como inteiros uniformes entre 1 e 5 quando há mais de um veículo, e as anula quando há um só (TSP).
+\end{enumerate}
 
-    As demandas das cidades são atribuídas no momento da geração. As capacidades dos veículos não são sorteadas de forma independente: elas são construídas a partir da demanda total, de modo que a instância admita sempre ao menos uma solução viável. Instâncias sem solução viável não informam sobre a qualidade da codificação, apenas sobre a severidade das restrições.
+Como as coordenadas são sorteadas antes das demandas, o TSP e o VRP gerados com a mesma semente e o mesmo número de cidades compartilham o grafo, e diferem apenas pelas demandas e pela frota.
 
-    As instâncias de um único veículo recebem tratamento próprio, e não apenas por serem menores. Conforme estabelecido na \autoref{sec:form_modular}, o Hamiltoniano modular contém o TSP como caso particular, obtido ao se tomar $M = 1$, sem que nenhum de seus termos seja alterado. A mesma construção é, portanto, submetida às duas variantes do problema, e o acerto observado no caso de um veículo atesta a codificação de maneira independente dos resultados obtidos com frota maior.
+Com relação às capacidades, elas não são sorteadas de forma independente, mas construídas a partir da demanda total $\sum_i q_i$ \cite{uchoa2017new}, para que a instância admita sempre ao menos uma solução viável. Na versão de capacidades iguais, todos os veículos recebem $Q_k = Q$, com $Q$ o menor inteiro $Q \geq \max\!\left(\max_i q_i,\ \lceil 1{,}2 \sum_i q_i / K \rceil\right)$ para o qual existe partição das cidades em $K$ rotas não vazias que respeita $Q$. Na versão de capacidades desiguais, sorteia-se uma partição de referência das cidades entre os veículos e atribui-se a cada um $Q_k = \lceil 1{,}2 \cdot \text{carga}_k \rceil$. Daqui em diante, indica-se a capacidade da frota pela sequência $Q_1/Q_2/\cdots/Q_K$, na ordem dos rótulos dos veículos. Por exemplo, na instância $C = 5$, $K = 2$ (demanda total 16), obtém-se $10/10$ na versão \emph{igual} ($Q_1 = Q_2 = 10$) e $12/8$ na versão \emph{desigual} ($Q_1 = 12$ e $Q_2 = 8$, a partir das cargas de referência 10 e 6), com 84 e 180 soluções viáveis, respectivamente. Antes de cada execução, a enumeração exaustiva confirma que a instância tem solução viável. Instâncias sem solução não informam sobre a codificação, apenas sobre a severidade das restrições. A \autoref{fig:met_instancia} mostra a instância de referência.
 
-    Essas instâncias desempenham, além disso, o papel de controle. Com um único veículo existe uma única distribuição possível das cidades entre rotas, de sorte que as configurações válidas se distinguem apenas pela ordem de atendimento. Efeitos que dependam da comparação entre distribuições distintas não se manifestam nesse regime, o que permite isolá-los quando presentes nos demais.
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \IfFileExists{figs/c5_v2_l2_lr02_original_graph.png}
+      {\includegraphics[width=\textwidth]{figs/c5_v2_l2_lr02_original_graph.png}}
+      {\fbox{\parbox[c][5cm][c]{0.9\textwidth}{\centering figura pendente:\\ \texttt{c5\_v2\_l2\_lr02\_original\_graph.png}}}}
+    \caption{Vértices e demandas.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \IfFileExists{figs/c5_v2_l2_lr05_bf_route.png}
+      {\includegraphics[width=\textwidth]{figs/c5_v2_l2_lr05_bf_route.png}}
+      {\fbox{\parbox[c][5cm][c]{0.9\textwidth}{\centering figura pendente:\\ \texttt{c5\_v2\_l2\_lr05\_bf\_route.png}\\ (capacidades $10/10$)}}}
+    \caption{Rota ótima da enumeração exaustiva.}
+  \end{subfigure}
+  \caption{Instância de referência ($C = 5$, $K = 2$, semente 42): (a) vértices e demandas; (b) rota ótima obtida pela enumeração exaustiva, de custo $z^\ast$.}
+  \label{fig:met_instancia}
+\end{figure}
 
-    O peso $\lambda_{\text{cap}}$ acompanha a variante tratada: é nulo quando se considera um único veículo, caso em que a restrição de capacidade não se aplica, e positivo quando há mais de um veículo, configurando o problema capacitado.
+Cada instância empregada no VRP modelado com qumodes é caracterizada pelo número de cidades $C$, sem contar o depósito, pelo número de veículos $K$ e pelo número de espaços de rota $R$, definido no \autoref{cap:formulacao} como o maior número de posições que a rota de um veículo pode ocupar. O espaço de rota fixa a resolução da variável modular de posição: cada modo tem $R \times K$ nós na grade modular. Ele é dado pela cota
+\begin{equation}
+    R = \min\left\{C,\ \left\lfloor \frac{\max_k Q_k}{\min_i q_i} \right\rfloor,\ C - K + 1\right\},
+\end{equation}
+que supõe todos os veículos em uso. Nas instâncias da \autoref{tab:met_instancias} (semente 42, capacidades iguais), a cota de capacidade não é a menor das três, e $R = C - K + 1$.
 
-    O tamanho das instâncias é limitado a nove vértices. Essa limitação não decorre somente do custo da simulação quântica, que cresce com o número de vértices e esbarra na capacidade computacional disponível para este trabalho, mas também da estratégia de verificação adotada: até essa ordem de grandeza, a enumeração exaustiva clássica percorre a totalidade do espaço de soluções em tempo viável e fornece, além do custo ótimo, o conjunto completo das soluções que o atingem. É essa disponibilidade que permite verificar se a solução recuperada da simulação pertence ao conjunto ótimo, e não apenas se seu custo é próximo. Instâncias dessa ordem são suficientes para o propósito do trabalho, que é validar a codificação, e não explorar o limite de escala dos métodos.
+\begin{table}[htbp]
+  \centering
+  \caption{Instâncias empregadas (semente 42, capacidades iguais). $z^\ast$ é o custo ótimo da enumeração exaustiva e $Q$, a capacidade de cada veículo; n.a.: não se aplica (TSP).}
+  \label{tab:met_instancias}
+  \begin{tabular}{ccccccc}
+    \toprule
+    $C$ & $K$ & $R$ & $z^\ast$ & Soluções ótimas & Soluções viáveis & $Q$ \\
+    \midrule
+    3 & 1 & 3 & 43{,}61 & 2 & 6   & n.a. \\
+    3 & 2 & 2 & 45{,}63 & 2 & 4   & 8 \\
+    4 & 1 & 4 & 43{,}83 & 2 & 24  & n.a. \\
+    4 & 2 & 3 & 48{,}63 & 4 & 14  & 8 \\
+    5 & 1 & 5 & 47{,}46 & 2 & 120 & n.a. \\
+    5 & 2 & 4 & 52{,}78 & 4 & 84  & 10 \\
+    6 & 1 & 6 & 59{,}20 & 2 & 720 & n.a. \\
+    6 & 2 & 5 & 64{,}51 & 4 & 576 & 13 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
+Como a matriz de distâncias é simétrica, cada rota ótima aparece nos dois sentidos. Em $C = 5$, $K = 2$, por exemplo, as quatro soluções ótimas são as rotas $(1, 4)$ e $(2, 3, 5)$, cada uma percorrida nos dois sentidos.
+
+Quando o problema é definido sobre um grafo não completo, a exigência de grafo completo não restringe as instâncias tratadas, pois basta atribuir a cada aresta ausente um peso $\bar{c}$ superior ao dobro da soma dos pesos existentes, de modo que nenhuma solução ótima a utilize \cite{reinelt2001traveling, hahsler2008tsp}. Como $\bar{c}$ entra em $c_{\max}$, valores desnecessariamente altos elevam também as penalidades (\autoref{sec:met_parametros}).
+
+No caso de um veículo ($K = 1$), o Hamiltoniano modular reduz-se ao TSP sem alteração de nenhum termo, e o peso do termo de capacidade se anula, $\lambda_{\text{cap}} = 0$. Essas instâncias funcionam como controle: há uma única distribuição das cidades entre rotas, de modo que efeitos que dependem da comparação entre distribuições, como o viés de perfil, não se manifestam.
+
+A enumeração exaustiva é viável até nove vértices e fornece, além do custo ótimo, o conjunto completo de soluções, o que permite verificar se a rota recuperada pertence ao conjunto ótimo e qual é sua posição entre todas as viáveis. A simulação quântica limita mais: a primeira fase chegou a oito vértices; na segunda, a diagonalização chegou a seis vértices ($C = 5$) e o VQE a sete ($C = 6$).
+
+% ===========================================================================
 \section{Referência clássica e verificação exata}\label{sec:met_referencia}
 
-    \subsection{Enumeração exaustiva}\label{subsec:met_forca_bruta}
+Três instrumentos independentes fornecem a referência contra a qual o Hamiltoniano e o VQE são julgados: a enumeração exaustiva, que não usa o Hamiltoniano; a diagonalização, que não usa otimização; e o avaliador de estados-produto, que estende o alcance da diagonalização.
 
-        A referência clássica é obtida por enumeração exaustiva. O procedimento percorre as permutações das cidades e, no caso de múltiplos veículos, as partições dessas permutações entre as rotas, descartando as atribuições que violem as restrições de estrutura ou de capacidade e retendo o custo mínimo e todas as atribuições que o atingem. A enumeração é conduzida de forma independente da codificação quântica: ela opera diretamente sobre rotas, sem recorrer ao Hamiltoniano nem à regra de decodificação.
+\subsection{Enumeração exaustiva}\label{sec:met_enum}
 
-        A comparação entre soluções é feita em forma canônica, de modo a absorver as simetrias que não constituem distinção: a inversão do sentido de percurso, quando a matriz de distâncias é simétrica, e a permutação dos rótulos dos veículos.
+A enumeração opera diretamente sobre rotas, sem recorrer ao Hamiltoniano nem à regra de decodificação. Para o VRP capacitado, ela percorre as permutações das cidades e as partições de cada permutação entre os veículos, descarta as que violam a capacidade e guarda todas as soluções viáveis com seus custos (\autoref{alg:met_enum}). Guardar a lista completa, e não apenas o ótimo, é o que permite medir a posição de uma rota qualquer entre as viáveis (\autoref{sec:met_decod}).
 
-    \subsection{Diagonalização}\label{subsec:met_diagonalizacao}
+\begin{algorithm}[htbp]
+  \caption{Enumeração exaustiva para o CVRP}
+  \label{alg:met_enum}
+  \begin{algorithmic}[1]
+    \Require custos $c_{ij}$, demandas $q_i$, capacidades $Q_1, \dots, Q_K$, número de veículos $K$
+    \Ensure lista $L$ de soluções viáveis em forma canônica, ordenada por custo; $z^\ast$
+    \State $L \gets \emptyset$
+    \For{cada permutação $\pi$ das cidades $1, \dots, C$}
+      \For{cada divisão de $\pi$ em $K$ blocos consecutivos}
+        \State $\text{rota}_k \gets (0, \text{bloco}_k, 0)$ para cada veículo $k$
+        \If{algum veículo $k$ tem $\sum_{i \in \text{bloco}_k} q_i > Q_k$}
+          \State descartar a divisão
+        \EndIf
+        \State $z \gets \sum_k \sum_{(i,j) \in \text{rota}_k} c_{ij}$
+        \State $s \gets$ forma canônica (rótulos de veículo; o sentido de percurso é mantido)
+        \If{$s \notin L$}
+          \State inserir $(s, z)$ em $L$
+        \EndIf
+      \EndFor
+    \EndFor
+    \State ordenar $L$ por custo; $z^\ast \gets$ custo do primeiro elemento
+    \State \Return $L$, $z^\ast$
+  \end{algorithmic}
+\end{algorithm}
 
-        Para instâncias cuja dimensão o permita, o Hamiltoniano é representado explicitamente no espaço de Fock truncado e diagonalizado, fornecendo a energia do estado fundamental, denotada $E_0$, e o próprio estado.
+A forma canônica absorve as simetrias que não distinguem soluções: a permutação dos rótulos dos veículos. O sentido de percurso continua distinguindo soluções, embora $c_{ij}$ seja simétrica, porque a decodificação também o distingue: os dois sentidos ocupam posições diferentes na grade modular. Com capacidades desiguais, um conjunto de rotas é viável se alguma atribuição das rotas aos veículos respeita as capacidades.
 
-        Essa grandeza desempenha dois papéis. Ela estabelece se a codificação é correta, por meio da decodificação do estado fundamental e sua comparação com o conjunto ótimo. E fornece o limite inferior contra o qual o desempenho do algoritmo variacional é medido, uma vez que nenhum estado parametrizado pode atingir energia inferior a $E_0$.
+\subsection{Diagonalização exata}\label{sec:met_diag}
 
-        A dimensão do espaço de estados cresce como $d^{N-1}$, e a matriz a ser diagonalizada tem essa dimensão ao quadrado, o que estabelece o limite de aplicabilidade do procedimento. Os valores adotados são registrados na \autoref{tab:met_parametros}.
+O Hamiltoniano é representado no espaço de Fock truncado, de dimensão $d^{C}$, e seu estado fundamental é calculado. A diagonalização completa, com matriz densa, é usada até dimensão de algumas centenas; acima disso, o fundamental é obtido por método iterativo de Lanczos ou Arnoldi sobre a matriz esparsa \cite{lanczos1950iteration, arnoldi1951principle, lehoucq1998arpack}, que calcula apenas os menores autovalores. A energia de cada solução é conferida por um segundo caminho, a soma das contribuições de cada termo do Hamiltoniano, e a diferença entre os dois fica entre $10^{-14}$ e $10^{-6}$.
 
-    \subsection{Avaliador de estados-produto}\label{subsec:met_fatorado}
+O \autoref{alg:met_diag_modular} resume o procedimento para a codificação modular. Antes de cada cutoff, estima-se a memória necessária, e os cutoffs que excedem o limite são registrados como não executados.
 
-        A diagonalização torna-se inviável para dimensões de truncamento elevadas. Para estender o alcance da análise, emprega-se um avaliador que calcula o valor esperado do Hamiltoniano em estados-produto sem formar o tensor completo.
+\begin{algorithm}[htbp]
+  \caption{Diagonalização e decodificação do fundamental na codificação modular}
+  \label{alg:met_diag_modular}
+  \begin{algorithmic}[1]
+    \Require instância $(c_{ij}, q_i, Q_k, K)$, cutoff $d$, pesos da regra da \autoref{sec:met_regra}, $\hbar = 2$
+    \Ensure $E_0$, $\ket{\psi_0}$, distribuição sobre as configurações válidas, rota decodificada
+    \If{a memória estimada para a dimensão $d^{C}$ excede o limite}
+      \State registrar ``não executado'' e encerrar
+    \EndIf
+    \State em cada modo, construir no espaço de Fock truncado os operadores de Weyl $\hat{W}_{x}$ e $\hat{W}_{p}$ e os projetores de atribuição $\hat{\chi}_{i,k,r}$ (núcleo de Fejér)
+    \State montar $\hat{H} = \hat{H}_{\text{dist}} + \lambda_{\text{col}}\hat{H}_{\text{col}} + \lambda_{\text{gap}}\hat{H}_{\text{gap}} + \lambda_{\text{veh}}\hat{H}_{\text{veh}} + \lambda_{\text{cap}}\hat{H}_{\text{cap}} + \lambda_{\text{disc}}\hat{H}_{\text{disc}}$ como matriz esparsa de dimensão $d^{C}$ \Comment{$\lambda_{\text{ph}} = 0$}
+    \If{$d^{C}$ não passa de algumas centenas}
+      \State diagonalização completa da matriz densa
+    \Else
+      \State método de Lanczos com reinício implícito para o menor autovalor
+    \EndIf
+    \State $E_0, \ket{\psi_0} \gets$ menor autovalor e autovetor correspondente
+    \State $E_{\text{chk}} \gets \sum_{\text{termos}} \bra{\psi_0}\hat{H}_{\text{termo}}\ket{\psi_0}$; registrar $|E_0 - E_{\text{chk}}|$
+    \State $\mathcal{N} \gets \bra{\psi_0}\big(\sum_{k,r} \hat{\chi}_{k,r}\big)^{\otimes C}\ket{\psi_0}$ \Comment{massa total da medição}
+    \For{cada configuração válida $c = ((k_1, r_1), \dots, (k_C, r_C))$}
+      \State $p(c) \gets \bra{\psi_0} \bigotimes_i \hat{\chi}_{i,k_i,r_i} \ket{\psi_0} / \mathcal{N}$
+    \EndFor
+    \State decodificar $p$ pelo \autoref{alg:met_decod}
+    \State \Return $E_0$, $\ket{\psi_0}$, $p$, rota decodificada
+  \end{algorithmic}
+\end{algorithm}
 
-        O procedimento apoia-se na fatoração que decorre de os modos serem distintos. Para um estado da forma $\ket{\Psi} = \bigotimes_i \ket{\phi_i}$, o valor esperado de um produto ordenado de operadores de um modo fatora cidade a cidade, de sorte que cada termo do Hamiltoniano é expresso como polinômio nos momentos de um único modo. O custo por configuração reduz-se de $O(d^{N-1})$ a $O(N^2)$, após um pré-cálculo que independe da configuração avaliada.
+Na codificação posicional (\autoref{sec:form_fock}), o Hamiltoniano é diagonal na base de Fock: cada estado da base é um autoestado, e sua energia se calcula diretamente da configuração que ele representa. O fundamental é então obtido percorrendo todos os estados da base (\autoref{alg:met_diag_posicional}), o que verifica a corretude sobre o espaço inteiro, e não apenas sobre as permutações válidas. Basta guardar a diagonal, de dimensão $(RK)^{C}$.
 
-        O avaliador é verificado contra o cálculo direto do valor esperado, em estados-produto aleatórios e em estados centrados nos nós da grade modular, para todas as combinações de parâmetros empregadas. A concordância exigida é da ordem da precisão de máquina.
+\begin{algorithm}[htbp]
+  \caption{Verificação do fundamental na codificação posicional}
+  \label{alg:met_diag_posicional}
+  \begin{algorithmic}[1]
+    \Require instância $(c_{ij}, q_i, Q_k, K)$, $R$, pesos $\lambda_{\text{col}}$, $\lambda_{\text{gap}}$, $\lambda_{\text{cap}}$ ($\lambda_{\text{cap}} = 0$ se $K = 1$), $z^\ast$ e lista $L$ do \autoref{alg:met_enum}, tolerância $\epsilon_{\text{tol}}$
+    \Ensure $E_0$, conjunto $F$ dos estados de base de energia mínima, resultado da verificação
+    \State $E_0 \gets +\infty$; $F \gets \emptyset$
+    \For{cada $\boldsymbol{\ell} = (\ell_1, \dots, \ell_C) \in \{0, \dots, RK - 1\}^{C}$} \Comment{$(RK)^{C}$ estados de base}
+      \State $k_i \gets \lfloor \ell_i / R \rfloor + 1$ e $r_i \gets (\ell_i \bmod R) + 1$ para cada cidade $i$
+      \State $\nu_{k,r} \gets$ número de cidades com $(k_i, r_i) = (k, r)$
+      \State $h \gets$ custo das rotas lidas de $(k_i, r_i)$, com saída e retorno ao depósito
+      \State $h \gets h + \lambda_{\text{col}}\, h_{\text{col}}(\nu) + \lambda_{\text{gap}}\, h_{\text{gap}}(\nu) + \lambda_{\text{cap}} \sum_k \Theta\big(\sum_{i : k_i = k} q_i - Q_k\big)$ \Comment{termos da \autoref{sec:form_fock}}
+      \If{$h < E_0 - \epsilon_{\text{tol}}$}
+        \State $E_0 \gets h$; $F \gets \{\boldsymbol{\ell}\}$
+      \ElsIf{$|h - E_0| \leq \epsilon_{\text{tol}}$}
+        \State $F \gets F \cup \{\boldsymbol{\ell}\}$
+      \EndIf
+    \EndFor
+    \State verificar que $E_0 = z^\ast$ e que todo $\boldsymbol{\ell} \in F$ representa uma solução ótima de $L$
+    \State \Return $E_0$, $F$, resultado da verificação
+  \end{algorithmic}
+\end{algorithm}
 
-        Cabe registrar a limitação do método. Um estado-produto não é o estado fundamental, que em geral apresenta correlação entre os modos. O avaliador fornece, portanto, uma aproximação cuja fidelidade deve ser aferida: adota-se, para esse fim, a comparação entre a solução de menor energia segundo o avaliador e a solução decodificada do estado fundamental, nas dimensões em que ambos são computáveis.
+O conjunto $F$ tem mais de um elemento por causa das degenerescências da codificação: o sentido de percurso de cada rota e, com capacidades iguais, a permutação dos rótulos dos veículos.
 
-\section{Determinação dos pesos}\label{sec:met_pesos}
+O fundamental tem dois papéis. Decodificado, ele responde se a codificação está correta. E sua energia $E_0$ é o limite inferior para o VQE, já que nenhum estado do mesmo espaço truncado tem energia menor.
 
-    Os pesos que acompanham os termos de penalização não são escolhidos por tentativa. O ponto de partida é a cota estabelecida na \autoref{prop:form_fock_corretude}, segundo a qual valores superiores a $N\,d_{\max}$ são suficientes para que toda configuração inválida possua energia superior à da melhor solução válida.
+O limite prático é a memória. Cada tarefa no servidor tem 32~GB disponíveis, e esse limite, e não o tempo, fixou o maior cutoff alcançado: no estudo com $C = 5$, $d = 27$ no TSP e $d = 25$ no VRP. Os cutoffs seguintes excediam esse limite e são relatados como não executados.
 
-    Essa cota é suficiente, mas sua necessidade não está estabelecida. O procedimento adotado consiste, por conseguinte, em verificar se valores inferiores preservam a corretude da codificação, por meio de varredura sobre os pesos com diagonalização exata a cada ponto. O critério de aprovação é o mesmo da \autoref{subsec:met_diagonalizacao}: a decodificação do estado fundamental deve pertencer ao conjunto ótimo obtido por enumeração exaustiva.
+\subsection{Avaliador de estados-produto}\label{sec:met_produto}
 
-    Dois pesos recebem tratamento distinto, por não representarem restrições do problema. O peso $\lambda_{\text{disc}}$, associado ao termo de discretização, controla a aderência das variáveis modulares aos nós da grade. O peso $\lambda_{\text{ph}}$, associado ao número de fótons, controla a extensão do estado no espaço de fases. Sua calibração conjunta orienta-se pela relação assintótica estabelecida na \autoref{eq:form_mod_nstar}, que fornece o número característico de fótons resultante de uma dada razão entre os dois, e pela exigência de que esse valor permaneça abaixo da dimensão de truncamento adotada.
+Para cutoffs em que a diagonalização não cabe na memória, emprega-se um avaliador que calcula o valor esperado do Hamiltoniano em estados-produto sem formar o vetor completo. Para um estado $\bigotimes_i \ket{\phi_i}$, cada termo fatora cidade a cidade em momentos de um único modo, e o custo por configuração cai de $d^{C}$ para a ordem de $C^2$, após um pré-cálculo independente da configuração.
 
-    A dimensão de truncamento é tratada como parâmetro experimental, e não como constante da implementação. São consideradas tanto dimensões iguais ao número de cidades, por analogia com a codificação da \autoref{sec:form_fock}, quanto valores superiores. A hipótese sob verificação é a de que dimensões maiores produzem soluções de melhor qualidade, em virtude da resolução crescente das variáveis modulares.
+O avaliador é conferido contra o cálculo direto em estados aleatórios e em estados centrados nos nós da grade modular, com tolerância $10^{-9}$. Como um estado-produto não é o fundamental, que em geral tem correlação entre modos, a validade da aproximação é aferida comparando a rota de menor energia segundo o avaliador com a rota decodificada do fundamental, nos cutoffs em que os dois são computáveis.
 
-    % TODO: inserir tab:met_parametros com os valores adotados em cada experimento,
-    % remetendo à seção do capítulo de resultados em que foram determinados.
+\subsection{Teste do viés de perfil}\label{sec:met_vies}
 
-\section{Protocolo variacional}\label{sec:met_vqe}
+Quando o fundamental decodifica uma solução não ótima com mais de um veículo, verifica-se se o desvio é um caso do viés de perfil, isto é, se o fundamental migra para outro perfil de distribuição das cidades entre os veículos. Para cada cutoff, as soluções viáveis são agrupadas por perfil, e calculam-se a massa do fundamental em cada perfil e a sobra de codificação média de cada um, decomposta por termo do Hamiltoniano. Os critérios de decisão, (i) a (iv), foram fixados antes de examinar os dados, para que o veredito não fosse ajustado ao resultado.
 
-    \subsection{Circuito e otimização}\label{subsec:met_circuito}
+% ===========================================================================
+\section{Determinação dos parâmetros}\label{sec:met_parametros}
 
-        O estado parametrizado é preparado por um circuito organizado em camadas, cada uma composta por compressão, rotação, mistura entre modos adjacentes, deslocamento e uma operação não gaussiana. O número de camadas, denotado $L$, é tratado como parâmetro experimental.
+Os pesos das penalidades seguem uma regra fechada (\autoref{sec:met_regra}), adotada a partir de um teste com pesos fixos; o desenho desse teste, seu resultado e a decisão que ele motivou estão na \autoref{sec:res_penalidades}. Os demais parâmetros do Hamiltoniano são fixos, e o cutoff é tratado como variável experimental.
 
-        A otimização dos parâmetros é conduzida pelo método ADAM. O número de iterações, a taxa de aprendizado e a dimensão de truncamento constituem parâmetros do protocolo, e sua variação integra os experimentos relatados.
+\subsection{Regra das penalidades}\label{sec:met_regra}
 
-        O tempo de execução não é adotado como critério de avaliação. As simulações são conduzidas em computador clássico, de modo que o custo observado reflete a simulação do sistema quântico, e não o custo de execução do algoritmo em um dispositivo de variáveis contínuas.
+Seja $U = (C + K)\, c_{\max}$ uma cota para o custo de distância de qualquer configuração. As penalidades somam a essa cota uma margem unitária:
+\begin{equation}
+    \lambda_{\text{gap}} = \lambda_{\text{veh}} = \lambda_{\text{cap}} = U + 1, \qquad
+    \lambda_{\text{col}} = C\, c_{\max} + U + 1, \qquad
+    U = (C + K)\, c_{\max}.
+    \label{eq:met_regra}
+\end{equation}
 
-    \subsection{Decodificação}\label{subsec:met_decodificacao}
+Com um veículo, $\lambda_{\text{cap}} = \lambda_{\text{veh}} = 0$. Na instância $C = 5$ ($c_{\max} = 16{,}50$), a regra dá $\lambda_{\text{col}} = 199{,}03$ e $\lambda_{\text{gap}} = 116{,}51$ com $K = 2$, e $\lambda_{\text{col}} = 182{,}52$ e $\lambda_{\text{gap}} = 100{,}01$ com $K = 1$. A ideia é que violar uma restrição custe mais do que qualquer ganho possível em distância; a regra é suficiente na grade modular ideal, mas sua necessidade não foi demonstrada. O alcance da regra em cutoff finito é discutido na \autoref{sec:res_penalidades}.
 
-        A recuperação da solução a partir do estado preparado segue a regra estabelecida na \autoref{subsec:form_mod_decodificacao}: a cada cidade associa-se o nó mais próximo das variáveis modulares medidas, do que resultam a posição na rota e o veículo responsável.
+\subsection{Parâmetros fixados}\label{sec:met_fixos}
 
-        Como uma mesma rota pode ser obtida de mais de uma configuração, a decisão não é tomada sobre configurações isoladas. Agrega-se a probabilidade de todas as configurações que decodificam para a mesma rota, e adota-se a rota de maior probabilidade agregada. O critério é, assim, de máximo, e não depende da fixação de qualquer limiar.
+\begin{itemize}
+    \item $\hbar = 2$ em todas as simulações.
+    \item $\lambda_{\text{dist}} = 1$ e $\lambda_{\text{disc}} = 5$.
+    \item $\lambda_{\text{ph}} = 0$. O termo de número de fótons não foi usado, porque a própria truncagem de Fock limita a energia do estado; a ausência de efeito desse termo sobre a rota decodificada, observada no teste das penalidades, é discutida na \autoref{sec:res_penalidades}. O cutoff faz, portanto, o papel de regularizador.
+    \item Termo de lacuna na forma soma. A forma predecessor foi examinada apenas no estudo do viés de perfil.
+\end{itemize}
 
-    \subsection{Critérios de avaliação}\label{subsec:met_criterios}
+\subsection{Cutoff}\label{sec:met_cutoff}
 
-        O desempenho do algoritmo variacional é avaliado por dois critérios independentes, ambos relatados.
+O cutoff é variável experimental, e não constante da implementação. A hipótese sob teste é a de que cutoffs maiores resolvem melhor as variáveis modulares e produzem rotas melhores. As faixas usadas foram: cutoffs ímpares de 5 a 29 no estudo de energia; $d = C$, $C + 1$ e $C + 2$ no VQE; e de 8 a 64 com o avaliador de estados-produto. A \autoref{tab:met_parametros} reúne os valores.
 
-        O primeiro é o acerto combinatório: verifica-se se a rota decodificada pertence ao conjunto ótimo obtido por enumeração exaustiva. Trata-se de critério binário por instância, que não envolve comparação de energias.
+\begin{table}[htbp]
+  \centering
+  \caption{Parâmetros das simulações.}
+  \label{tab:met_parametros}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.2cm}}
+    \toprule
+    Parâmetro & Papel no Hamiltoniano ou no procedimento & Valor \\
+    \midrule
+    Semente & reprodutibilidade (fora do Hamiltoniano) & 42 (instância, parâmetros iniciais do circuito e sorteio das medições) \\
+    $\hbar$ & escala das quadraturas e da grade modular ($ab = 2\pi\hbar$) & 2 \\
+    $\lambda_{\text{dist}}$ & $\hat{H}_{\text{dist}}$: custo de distância das rotas & 1 \\
+    $\lambda_{\text{disc}}$ & $\hat{H}_{\text{disc}}$: penaliza o afastamento de $\theta$ e $\varphi$ dos nós da grade $R \times K$; evita mínimos fracionários (forma do estabilizador GKP) & 5 \\
+    $\lambda_{\text{ph}}$ & $\hat{H}_{\text{ph}}$: número de fótons (confinamento) & 0 (termo desligado) \\
+    $\lambda_{\text{col}}$ & $\hat{H}_{\text{col}}$: colisão, duas cidades no mesmo nó (posição e veículo) & regra \eqref{eq:met_regra} \\
+    $\lambda_{\text{gap}}$ & $\hat{H}_{\text{gap}}$: lacuna, posição vazia antes de uma ocupada na mesma rota & regra \eqref{eq:met_regra} \\
+    $\lambda_{\text{veh}}$ & $\hat{H}_{\text{veh}}$: exige uma cidade na primeira posição de cada veículo; junto com $\hat{H}_{\text{gap}}$, impede veículos vazios (só com $K > 1$) & regra \eqref{eq:met_regra} (0 com $K = 1$) \\
+    $\lambda_{\text{cap}}$ & $\hat{H}_{\text{cap}}$: carga da rota acima da capacidade $Q_k$ & regra \eqref{eq:met_regra} (0 com $K = 1$) \\
+    Folga da capacidade & construção de $Q_k$, que entra em $\hat{H}_{\text{cap}}$ & 1,2 \\
+    Cutoff $d$ & truncagem do espaço de Fock em que $\hat{H}$ é representado & 5 a 29 (energia); $C$ a $C + 2$ (VQE); 8 a 64 (estados-produto) \\
+    Camadas $L$ & profundidade do circuito variacional & 2 (rotas boas); 1 a 6 (teste de camadas) \\
+    Otimizador & minimização de $E(\boldsymbol{\xi}) = \langle\psi(\boldsymbol{\xi})|\hat{H}|\psi(\boldsymbol{\xi})\rangle$ & Adam, 300 iterações, taxa de $\tau_0 = 0{,}05$ a $\tau_f = 0{,}005$ com decaimento cosseno; gradiente por diferenças finitas centrais, $\Delta\xi = 10^{-2}$ \\
+    Escala dos parâmetros iniciais & ponto de partida do circuito & 0,05 \\
+    Medições por avaliação & decodificação do estado & 1.024 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
-        O segundo é a proximidade do estado fundamental, medida pela diferença $\langle \hat{H} \rangle - E_0$ e pela fidelidade $|\braket{\psi_0}{\psi}|^2$, em que $\ket{\psi_0}$ denota o estado fundamental obtido por diagonalização.
+% ===========================================================================
+\section{Critério de comparação: a rota, não a energia}\label{sec:met_criterio}
 
-        Os dois critérios respondem a perguntas distintas e podem divergir. O primeiro mede a recuperação da solução do problema combinatório; o segundo, a capacidade do estado parametrizado de aproximar o estado fundamental. Quando a divergência ocorre, ela é informativa, e é relatada como tal.
+A comparação com a enumeração exaustiva é feita pela rota decodificada, e não pela igualdade entre a energia mínima e o custo ótimo.
 
-    \subsection{Apresentação dos resultados}\label{subsec:met_apresentacao}
+Na codificação posicional (primeira fase), as duas coisas coincidem. O Hamiltoniano é diagonal na base de Fock e as permutações válidas não recebem penalidade, de modo que a energia de uma rota válida é o próprio custo, e $E_0 = z^\ast$ serve de critério.
 
-        Para cada instância, caracterizada pelo número de cidades, pelo número de veículos e pelo número de camadas, são apresentados a curva de convergência da energia ao longo das iterações, acompanhada do custo ótimo obtido por enumeração exaustiva e da energia do estado fundamental; a representação do grafo da instância; e a representação do mesmo grafo com a solução recuperada.
+Na codificação modular isso deixa de valer. Com cutoff finito, os estados que representam as configurações válidas não são autoestados exatos dos operadores modulares, e os termos estruturais (discretização, lacuna, colisão) não se anulam sobre eles. A energia passa a conter, além do custo, uma sobra que depende do cutoff e da configuração. Por isso:
+\begin{itemize}
+    \item $E_0$ não é comparada com $z^\ast$. A sobra decai lentamente com o cutoff, e a igualdade numérica exigiria cutoffs fora de alcance (\autoref{sec:res_energia}).
+    \item A pergunta passa a ser se a rota extraída do estado é ótima e, quando não é, quão boa ela é entre todas as viáveis. Por isso a enumeração guarda a lista completa de soluções (\autoref{sec:met_enum}).
+    \item A energia continua sendo usada para medir a distância do estado variacional ao fundamental ($E - E_0$), que é uma comparação dentro do mesmo espaço truncado.
+\end{itemize}
 
-        Os valores numéricos correspondentes são reunidos em tabela. A comparação entre o custo da rota decodificada e o custo ótimo recebe tratamento próprio, por constituir a medida direta do acerto combinatório.
+O critério tem dois graus. A \emph{rota ótima} exige que a rota extraída pertença ao conjunto ótimo. A \emph{rota boa} exige que ela esteja entre as 5\% melhores soluções viáveis da enumeração. O segundo grau corresponde ao uso do algoritmo como heurística: o que importa é obter, entre as medições, uma rota viável de custo próximo do ótimo, mesmo que o estado não seja o fundamental.
 
-\section{Implementação}\label{sec:met_implementacao}
+% ===========================================================================
+\section{Protocolo variacional}\label{sec:met_variacional}
 
-    % TODO: dividir por etapa quando confirmado.
-    % Etapa 1 (mapeamento direto QUBO): QuTiP.
-    % Etapa 2 (codificação posicional): scipy.sparse para a montagem do Hamiltoniano
-    %          e Strawberry Fields para o circuito.
-    % Etapa 3 (codificação modular): Strawberry Fields com backend TensorFlow.
-    % Confirmar versões e o ambiente de execução de cada etapa.
+\subsection{Circuito}\label{sec:met_circuito}
 
-    As implementações das três codificações recorreram a bibliotecas distintas, acompanhando a evolução dos requisitos de cada uma. A construção dos operadores modulares, por sua vez, exigiu cuidado específico: os operadores de Weyl são obtidos a partir dos elementos de matriz exatos do operador de deslocamento, e não pela exponenciação de quadraturas previamente truncadas, conforme discutido na \autoref{subsec:form_mod_truncagem}.
+O estado parametrizado $\ket{\psi(\boldsymbol{\xi})}$ é preparado a partir do vácuo por $L$ camadas idênticas, com um qumode por cidade. Cada camada aplica, nesta ordem:
+\begin{enumerate}
+    \item em cada modo, compressão $\mathrm{Sgate}(r^{S}, \varphi^{S})$ e rotação $\mathrm{Rgate}(\varphi^{R})$, com 3 parâmetros por modo;
+    \item divisores de feixe $\mathrm{BSgate}(\theta^{BS}, \varphi^{BS})$ em cadeia entre modos adjacentes, com 2 parâmetros por par;
+    \item em cada modo, deslocamento $\mathrm{Dgate}(r^{D}, \varphi^{D})$ e porta de Kerr $\mathrm{Kgate}(\kappa)$, com 3 parâmetros por modo.
+\end{enumerate}
+
+A camada tem, portanto, $6C + 2(C - 1) = 8C - 2$ parâmetros (38 com $C = 5$), e o circuito tem $L$ vezes esse número. A porta de Kerr é a única operação não gaussiana. Ela é necessária porque o termo de discretização tem mínimo de aproximadamente 1 por modo sobre estados gaussianos, e só um estado não gaussiano desce abaixo disso. A \autoref{fig:met_circuito} mostra uma camada.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{quantikz}[column sep=2.5mm, row sep={7mm,between origins}, font=\footnotesize]
+    \lstick{cidade $1$: $\ket{0}$} & \gate{\mathrm{Sgate}}\gategroup[5,steps=7,style={dashed,rounded corners,inner xsep=2pt},background,label style={label position=above,anchor=south,yshift=-1mm}]{camada $\ell$, repetida $L$ vezes}
+      & \gate{\mathrm{Rgate}} & \gate[2]{\mathrm{BSgate}} & & & \gate{\mathrm{Dgate}} & \gate[style={fill=gray!25,very thick}]{\mathrm{Kgate}} & \meter{} \\
+    \lstick{cidade $2$: $\ket{0}$} & \gate{\mathrm{Sgate}} & \gate{\mathrm{Rgate}} & & \gate[2]{\mathrm{BSgate}} & & \gate{\mathrm{Dgate}} & \gate[style={fill=gray!25,very thick}]{\mathrm{Kgate}} & \meter{} \\
+    \lstick{cidade $3$: $\ket{0}$} & \gate{\mathrm{Sgate}} & \gate{\mathrm{Rgate}} & & & & \gate{\mathrm{Dgate}} & \gate[style={fill=gray!25,very thick}]{\mathrm{Kgate}} & \meter{} \\
+    \lstick{$\vdots$} \setwiretype{n} & \vdots & \vdots & & & \gate[2]{\mathrm{BSgate}} & \vdots & \vdots & \vdots \\
+    \lstick{cidade $C$: $\ket{0}$} & \gate{\mathrm{Sgate}} & \gate{\mathrm{Rgate}} & & & & \gate{\mathrm{Dgate}} & \gate[style={fill=gray!25,very thick}]{\mathrm{Kgate}} & \meter{}
+  \end{quantikz}
+  \caption{Uma camada do circuito variacional. Em cada modo, $\mathrm{Sgate}(r^{S},\varphi^{S})$ e $\mathrm{Rgate}(\varphi^{R})$, com 3 parâmetros; $\mathrm{BSgate}(\theta^{BS},\varphi^{BS})$ em cadeia entre modos adjacentes, com 2 parâmetros por par; em cada modo, $\mathrm{Dgate}(r^{D},\varphi^{D})$ e $\mathrm{Kgate}(\kappa)$, com 3 parâmetros. As portas Sgate, Rgate, BSgate e Dgate são gaussianas; a Kgate, em destaque, é a fonte de não gaussianidade. Ao fim das $L$ camadas, a medição alimenta a decodificação.}
+  \label{fig:met_circuito}
+\end{figure}
+
+Os parâmetros iniciais são sorteados de uma normal de média zero e desvio 0,05, com a semente da instância, de modo que o estado inicial fica próximo do vácuo.
+
+\subsection{Otimização}\label{sec:met_otimizacao}
+
+A função objetivo é a energia
+\begin{equation}
+    E(\boldsymbol{\xi}) = \bra{\psi(\boldsymbol{\xi})}\hat{H}\ket{\psi(\boldsymbol{\xi})},
+\end{equation}
+calculada no espaço de Fock truncado com o mesmo cutoff do Hamiltoniano. Os parâmetros são atualizados pelo método Adam, com taxas de decaimento dos momentos 0,9 e 0,999 e constante de estabilidade $10^{-8}$ \cite{kingma2015adam}, por um número fixo $N_{\text{it}}$ de iterações. A taxa de aprendizado decai em cosseno de $\tau_0 = 0{,}05$ a $\tau_f = 0{,}005$ \cite{loshchilov2017sgdr},
+\begin{equation}
+    \tau_t = \tau_f + \frac{1}{2}\left(\tau_0 - \tau_f\right)\left[1 + \cos\!\left(\pi\,\frac{t - 1}{N_{\text{it}} - 1}\right)\right], \qquad t = 1, \dots, N_{\text{it}}.
+\end{equation}
+O gradiente é estimado por diferenças finitas centrais,
+\begin{equation}
+    \frac{\partial E}{\partial \xi_j} \approx \frac{E(\boldsymbol{\xi} + \Delta\xi\, \mathbf{e}_j) - E(\boldsymbol{\xi} - \Delta\xi\, \mathbf{e}_j)}{2\Delta\xi}, \qquad \Delta\xi = 10^{-2};
+\end{equation}
+o passo não é menor porque a diferença central amplifica o ruído numérico da simulação de Fock pelo fator $1/(2\Delta\xi)$. Cada iteração custa, assim, $2|\boldsymbol{\xi}| + 1$ avaliações do circuito, com $|\boldsymbol{\xi}| = L(8C - 2)$ parâmetros. Em pontos de controle ao longo do treino (no teste de rotas boas, a cada 30 iterações, além do estado inicial), o estado é decodificado (\autoref{sec:met_decod}), o que permite acompanhar a qualidade da rota junto com a energia. O \autoref{alg:met_vqe} resume o procedimento.
+
+\begin{algorithm}[htbp]
+  \caption{VQE em qumodes}
+  \label{alg:met_vqe}
+  \begin{algorithmic}[1]
+    \Require Hamiltoniano $\hat{H}$ no espaço truncado (cutoff $d$), número de camadas $L$, iterações $N_{\text{it}}$, taxas $\tau_0$ e $\tau_f$, semente, pontos de controle $\mathcal{P}$
+    \Ensure parâmetros finais $\boldsymbol{\xi}_{N_{\text{it}}}$, histórico de energia, decodificações nos pontos de controle
+    \State $\boldsymbol{\xi}_0 \sim \mathcal{N}(0;\, 0{,}05)$ com a semente \Comment{$L(8C - 2)$ parâmetros}
+    \State decodificar $\ket{\psi(\boldsymbol{\xi}_0)}$ \Comment{linha de base: estado inicial}
+    \For{$t = 1, \dots, N_{\text{it}}$}
+      \State preparar $\ket{\psi(\boldsymbol{\xi}_{t-1})}$ pelo circuito de $L$ camadas
+      \State $E_t \gets \bra{\psi}\hat{H}\ket{\psi}$
+      \State $\mathbf{g}_t \gets \nabla_{\boldsymbol{\xi}} E$ em $\boldsymbol{\xi}_{t-1}$ por diferenças finitas centrais \Comment{$2|\boldsymbol{\xi}|$ avaliações}
+      \State $\tau_t \gets \tau_f + \frac{1}{2}(\tau_0 - \tau_f)\left[1 + \cos\!\left(\pi (t-1)/(N_{\text{it}} - 1)\right)\right]$
+      \State $\boldsymbol{\xi}_t \gets$ passo de Adam$(\boldsymbol{\xi}_{t-1}, \mathbf{g}_t, \tau_t)$
+      \If{$t \in \mathcal{P}$}
+        \State decodificar $\ket{\psi(\boldsymbol{\xi}_t)}$ e registrar as métricas
+      \EndIf
+    \EndFor
+    \State decodificar $\ket{\psi(\boldsymbol{\xi}_{N_{\text{it}}})}$ e registrar as métricas finais
+    \State \Return $\boldsymbol{\xi}_{N_{\text{it}}}$, $(E_t)$, métricas
+  \end{algorithmic}
+\end{algorithm}
+
+O tempo de execução não é critério de avaliação. As simulações rodam em computador clássico, e o tempo observado reflete o custo de simular o sistema quântico, e não o de executar o algoritmo num dispositivo de variáveis contínuas.
+
+% ===========================================================================
+\section{Decodificação e métricas}\label{sec:met_decod}
+
+\subsection{Decodificação}
+
+A decodificação segue a regra do \autoref{cap:formulacao}: a cada cidade associa-se um nó da grade modular, isto é, uma posição $r$ na rota e um veículo $k$. Uma configuração atribui um nó a cada cidade; ela é válida quando define rotas sem colisão e sem lacunas que respeitam as capacidades. Como várias configurações podem representar a mesma solução (por exemplo, trocando os rótulos de veículos de capacidades iguais), a probabilidade de uma solução é a soma das probabilidades de todas as configurações que a representam.
+
+As probabilidades são calculadas exatamente a partir do estado, apenas para as configurações válidas, enumeradas diretamente (na instância $C = 5$, $K = 2$, são 168 com capacidades $10/10$ e 192 com $12/8$); o restante da massa forma a categoria ``inválida''. Restringir a enumeração às configurações válidas é o que torna viável decodificar o fundamental em todos os cutoffs. As medições são sorteadas dessa distribuição com a semente da instância, como resume o \autoref{alg:met_decod}.
+
+\begin{algorithm}[htbp]
+  \caption{Decodificação e avaliação de um estado}
+  \label{alg:met_decod}
+  \begin{algorithmic}[1]
+    \Require estado $\ket{\psi}$, lista $L$ de soluções viáveis ordenada por custo (\autoref{alg:met_enum}), números de medições $N_{\text{med}} \in \{16, 64, 1024\}$, semente
+    \Ensure métricas da \autoref{tab:met_metricas}
+    \For{cada configuração válida $c$}
+      \State $p(c) \gets$ probabilidade de $c$ no estado $\ket{\psi}$
+    \EndFor
+    \State $p_{\text{inv}} \gets 1 - \sum_c p(c)$
+    \For{cada solução $x$ de $L$}
+      \State $P(x) \gets \sum p(c)$ sobre as configurações $c$ que representam $x$
+    \EndFor
+    \State $x_{\text{top}} \gets$ solução de maior $P(x)$ \Comment{critério estrito}
+    \For{cada $N_{\text{med}}$}
+      \State sortear $N_{\text{med}}$ medições da distribuição ($P(x)$ para cada $x$; $p_{\text{inv}}$ para inválida)
+      \State $x_N \gets$ solução viável de menor custo entre as sorteadas \Comment{critério de amostragem}
+      \State posição$_N \gets$ posição de $x_N$ em $L$; gap$_N \gets (z(x_N) - z^\ast)/z^\ast$
+    \EndFor
+    \State calcular $P(\text{válida})$, $\rho$ e a probabilidade de a melhor rota em 1.024 medições estar entre as 5\% melhores
+    \State \Return as métricas
+  \end{algorithmic}
+\end{algorithm}
+
+\subsection{Métricas e por que foram escolhidas}
+
+A \autoref{tab:met_metricas} lista as métricas, o que cada uma mede e a razão de sua escolha.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Métricas de avaliação.}
+  \label{tab:met_metricas}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+    \toprule
+    Métrica & O que mede & Por que foi escolhida \\
+    \midrule
+    Solução mais provável é ótima & se o estado concentra mais massa na rota ótima do que em qualquer outra & é o critério estrito de corretude do fundamental; não depende de sorteio \\
+    $\rho$, razão entre a probabilidade da rota ótima no estado e no acaso & quantas vezes o estado favorece a rota ótima em relação ao acaso & acertar a ótima, sozinho, não prova nada em instâncias pequenas, onde o acaso também acerta; $\rho > 1$ indica favorecimento real \\
+    Melhor rota em $N_{\text{med}}$ medições: posição e gap & qualidade da rota que o algoritmo entrega quando usado como heurística & como a energia não é comparável ao custo (\autoref{sec:met_criterio}), a qualidade é medida pela rota; a posição e o gap relativo permitem comparar instâncias de tamanhos diferentes \\
+    $P$(melhor rota em 1.024 medições entre as 5\% melhores) & chance de o procedimento completo entregar uma rota boa & resume a qualidade numa probabilidade, sem depender de um sorteio particular, e é comparada com a mesma grandeza para o acaso \\
+    $P(\text{válida})$ e sua razão com o acaso & quanto da massa do estado está em configurações válidas & separa o aprendizado das restrições do aprendizado do custo, e explica por que poucas medições não bastam \\
+    $E - E_0$ & distância, em energia, entre o estado variacional e o fundamental & separa a pergunta ``o estado se aproxima do fundamental?'' da pergunta ``o estado dá boas rotas?'', que podem divergir \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Usaram-se 16, 64 e 1.024 disparos. O valor de referência é 1.024: nas instâncias maiores, a probabilidade de uma medição dar configuração válida é pequena, e com 16 ou 64 medições quase nunca aparece uma rota válida.
+
+O limiar define ``rota boa'' de forma relativa ao tamanho do espaço de soluções: o grupo tem $\lceil 0{,}05\, n \rceil$ soluções, arredondado para cima e com ao menos uma, de modo que são as 5 melhores entre 84 e as 29 melhores entre 576; soluções empatadas em custo dividem a mesma posição. A probabilidade de a melhor rota em $n$ medições cair nesse grupo vale $1 - (1 - p)^n$, em que $p$ é a massa do estado no grupo, calculada exatamente. Um limiar de gap fixo (por exemplo, 5\% acima de $z^\ast$) seria alternativa, e o gap é relatado junto para permitir essa leitura.
+
+\subsection{Linhas de base}
+
+Toda métrica do VQE é comparada com três referências, calculadas na mesma instância e com o mesmo cutoff:
+\begin{itemize}
+    \item \textbf{Acaso:} distribuição uniforme sobre todas as configurações de nós, válidas e inválidas. Mostra o que se obtém sem nenhum algoritmo; em instâncias pequenas ele já encontra rotas boas, e por isso só as instâncias em que o acaso falha distinguem o VQE.
+    \item \textbf{Estado inicial do circuito:} mostra que o ganho, quando existe, vem do treino e não da escolha do ponto de partida.
+    \item \textbf{Fundamental exato:} mostra o que o Hamiltoniano permite no melhor caso, de modo que a distância entre o VQE e o fundamental mede a margem que o algoritmo deixa de aproveitar.
+\end{itemize}
+
+% ===========================================================================
+\section{Implementação e ambiente computacional}\label{sec:met_implementacao}
+
+As simulações foram executadas no servidor Beluga da UFABC: dois processadores AMD EPYC 7453 de 28 núcleos (56 núcleos e 112 threads no total), 1~TB de memória física e duas GPUs NVIDIA RTX A5500 de 24~GB. As tarefas rodam em contêiner com limite de 32~GB de memória cada, o que fixou os maiores cutoffs alcançados (\autoref{sec:met_diag}). As bibliotecas usadas em cada etapa estão na \autoref{tab:met_bibliotecas}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Bibliotecas por etapa.}
+  \label{tab:met_bibliotecas}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+    \toprule
+    Fase & Etapa & Bibliotecas \\
+    \midrule
+    Primeira & Mapeamento direto & QuTiP \\
+    Primeira & Codificação posicional & Strawberry Fields, backend \texttt{fock} \\
+    Segunda & Diagonalização, estudo de energia e avaliador de estados-produto & NumPy 1.26 e SciPy (matrizes esparsas), sem GPU \\
+    Segunda & VQE & Strawberry Fields 0.23, backend \texttt{fock} (NumPy) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Os operadores de Weyl são obtidos pelos elementos de matriz exatos do operador de deslocamento na base de Fock, escritos com polinômios de Laguerre, e não pela exponenciação das quadraturas já truncadas, que daria outro operador (\autoref{cap:formulacao}).
+
+A semente 42 é usada na geração da instância, nos parâmetros iniciais do circuito e no sorteio das medições; com ela fixa, a simulação é determinística, e a execução com 2 camadas do teste de camadas reproduziu exatamente a do teste de rotas boas. O número de threads das bibliotecas de álgebra linear foi fixado em 1, porque o paralelismo automático causava saltos de até duas ordens de grandeza no tempo de execução em dimensões intermediárias.
