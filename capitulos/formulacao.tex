@@ -2,7 +2,7 @@
 
     O trabalho concentrou-se, inicialmente, na construção de Hamiltonianos capazes de representar problemas de otimização combinatória em um contexto de computação quântica de variáveis contínuas. Trata-se de estabelecer uma correspondência entre a estrutura do problema e sua codificação em operadores compatíveis com sistemas quânticos desse paradigma, de modo que os estados de energia mínima do Hamiltoniano construído correspondam às soluções ótimas do problema original.
 
-    O TSP foi adotado como problema base, por constituir uma instância clássica de otimização combinatória com estrutura suficientemente rica para testar o método \cite{garey1990guide}, mas com complexidade ainda tratável dos pontos de vista analítico e computacional. Sua extensão ao VRP, tratada na \autoref{sec:form_modular}, preserva a estrutura de roteamento e acrescenta a atribuição de veículos e as restrições de capacidade.
+    O TSP foi adotado como problema base, por constituir uma instância clássica de otimização combinatória com estrutura suficientemente rica para testar o método \cite{garey1990guide}, mas com complexidade ainda tratável dos pontos de vista analítico e computacional. Sua extensão ao VRP, tratada a partir da \autoref{sec:form_fock}, preserva a estrutura de roteamento e acrescenta a atribuição de veículos e as restrições de capacidade.
 
     Este capítulo apresenta as três codificações desenvolvidas, organizadas na ordem em que foram construídas. Cada seção encerra-se com a análise estrutural que motivou a seguinte, de modo que a progressão é investigativa: cada codificação resolve uma limitação da anterior e revela, por sua vez, uma limitação própria.
 
@@ -13,65 +13,61 @@
 
     Como ponto de partida, considerou-se uma correspondência direta entre a modelagem discreta usual e o formalismo de variáveis contínuas: cada qubit, originalmente associado a uma variável binária no modelo clássico, é mapeado para um qumode, de modo a reproduzir o comportamento discreto esperado \cite{verdon2019quantum}. Parte-se, assim, da modelagem já consagrada na literatura para qubits em problemas do tipo QUBO \cite{lucas2014ising}, transportando-se sua estrutura termo a termo. Essa escolha oferece um ponto de partida cuja correção é conhecida, de modo que eventuais discrepâncias possam ser atribuídas à transposição, e não à modelagem do problema.
 
-    Adota-se a convenção de depósito mantida ao longo de todo o trabalho: o vértice $0$ é o ponto de partida e de retorno do percurso, e os demais $C = N-1$ vértices correspondem às cidades a serem atendidas. Define-se a variável binária
+    Nesta seção, o TSP é tratado na forma usual do QUBO, como um ciclo hamiltoniano sobre os $N$ vértices do grafo, sem vértice de partida designado. Define-se a variável binária
     \begin{equation}\label{eq:form_qubo_var}
         x_{i,r} =
         \begin{cases}
-            1, & \text{se a cidade } i \text{ é atendida na posição } r,\\
+            1, & \text{se o vértice } i \text{ ocupa a posição } r \text{ do ciclo},\\
             0, & \text{caso contrário},
         \end{cases}
     \end{equation}
-    \noindent com $i, r \in \{1, \dots, C\}$, de modo que a modelagem requer $C^2$ variáveis.
+    \noindent com $i \in \{0, 1, \dots, N-1\}$ e $r \in \{1, \dots, N\}$, de modo que a modelagem requer $N^2$ variáveis. As posições são tomadas ciclicamente, com $N + 1 \equiv 1$.
 
-    A função objetivo reúne os deslocamentos de saída do depósito, os deslocamentos internos entre posições consecutivas e o retorno ao depósito:
+    A função objetivo soma os custos das arestas entre vértices em posições consecutivas, incluída a aresta que fecha o ciclo:
     \begin{equation}\label{eq:form_qubo_obj}
-        z(x) = \sum_{i=1}^{C} c_{0i}\, x_{i,1}
-        \;+\; \sum_{r=1}^{C-1} \sum_{i=1}^{C} \sum_{j=1}^{C} c_{ij}\, x_{i,r}\, x_{j,r+1}
-        \;+\; \sum_{i=1}^{C} c_{i0}\, x_{i,C} .
+        z(x) = \sum_{r=1}^{N} \sum_{i=0}^{N-1} \sum_{j=0}^{N-1} c_{ij}\, x_{i,r}\, x_{j,r+1} .
     \end{equation}
 
-    A validade de uma atribuição exige duas famílias de restrições, usuais em modelagens do tipo QUBO \cite{lucas2014ising}: cada posição deve conter exatamente uma cidade e cada cidade deve ser atendida exatamente uma vez,
+    A validade de uma atribuição exige duas famílias de restrições, usuais em modelagens do tipo QUBO \cite{lucas2014ising}: cada posição deve conter exatamente um vértice e cada vértice deve ocupar exatamente uma posição,
     \begin{equation}\label{eq:form_qubo_restr_one_pos_per_city}
-        \sum_{i=1}^{C} x_{i,r} = 1 \quad \forall\, r ,
+        \sum_{i=0}^{N-1} x_{i,r} = 1 \quad \forall\, r ,
     \end{equation}
     \begin{equation}\label{eq:form_qubo_restr_one_city_per_pos}
-        \sum_{r=1}^{C} x_{i,r} = 1 \quad \forall\, i .
+        \sum_{r=1}^{N} x_{i,r} = 1 \quad \forall\, i .
     \end{equation}
+
+    Uma atribuição válida descreve um ciclo; a rota a partir do depósito é obtida, na leitura da solução, girando-se o ciclo até que o vértice $0$ ocupe a primeira posição.
 
     \subsection{Transposição para qumodes}\label{subsec:form_qubo_transposicao}
 
-        A transposição consiste em associar a cada variável binária $x_{i,r}$ um qumode próprio, substituindo-a pelo operador de posição correspondente. Introduzem-se os operadores canônicos $\hat{x}_{i,r}$ e $\hat{p}_{i,r}$, que satisfazem \cite{weedbrook2012gaussian, verdon2019quantum}
+        A transposição consiste em associar a cada variável binária $x_{i,r}$ um qumode próprio, com operadores canônicos $\hat{x}_{i,r}$ e $\hat{p}_{i,r}$ que satisfazem \cite{weedbrook2012gaussian, verdon2019quantum}
         \begin{equation}\label{eq:form_qubo_comut}
             [\hat{x}_{i,r}, \hat{p}_{j,s}] = i\hbar\, \delta_{ij}\, \delta_{rs} ,
         \end{equation}
         \noindent adotando-se a convenção $\hbar = 2$, a mesma das simulações.
 
-        O operador de posição possui espectro contínuo, ao passo que a modelagem exige valores em $\{0, 1\}$. O comportamento binário é então obtido pela reparametrização \cite{arrazola2019machine}
-        \begin{equation}\label{eq:form_qubo_reparam}
-            \hat{x}_{i,r} = \frac{1 + \hat{x}'_{i,r}}{2} ,
-        \end{equation}
-        \noindent de modo que $\hat{x}'_{i,r} \approx \pm 1$ corresponde a $\hat{x}_{i,r} \in \{0, 1\}$, e pela imposição energética desse comportamento por meio de um potencial de poço duplo:
+        Na literatura, o comportamento binário é obtido a partir do operador de posição, pela reparametrização $\hat{x}_{i,r} = (1 + \hat{x}'_{i,r})/2$ e por um potencial de poço duplo $\big((\hat{x}'_{i,r})^2 - 1\big)^2$, que favorece $\hat{x}'_{i,r} \approx \pm 1$ \cite{arrazola2019machine}. Com $\hbar = 2$, porém, a variância de $\hat{x}$ no vácuo vale $\hbar/2 = 1$, e os dois poços, separados por duas unidades, ficam sobrepostos à largura do próprio vácuo. Resolvê-los exigiria corte local elevado em cada um dos $N^2$ modos, o que inviabiliza a diagonalização já para grafos pequenos.
+
+        Adota-se, por isso, o operador número $\hat{n}_{i,r} = \hat{a}_{i,r}^{\dagger}\hat{a}_{i,r}$ como representante da variável binária, de modo que $x_{i,r} = 0$ e $x_{i,r} = 1$ correspondem aos estados de Fock $\ket{0}$ e $\ket{1}$ do modo. O espectro de $\hat{n}_{i,r}$ é discreto, mas não binário, e os níveis $n \geq 2$ são suprimidos pelo termo de binarização
         \begin{equation}\label{eq:form_qubo_bin}
-            \hat{H}_{\text{bin}} = \sum_{i,r} \left( (\hat{x}'_{i,r})^2 - 1 \right)^2 .
+            \hat{H}_{\text{bin}} = \sum_{i,r} \left[ \hat{n}_{i,r} \left( \hat{n}_{i,r} - \hat{\mathbb{I}} \right) \right]^2 ,
         \end{equation}
+        \noindent análogo do poço duplo no operador número: anula-se exatamente nos níveis $0$ e $1$ e vale no mínimo $4$ em qualquer nível superior.
 
-        Acrescenta-se, ainda, um termo cinético \cite{verdon2019quantum}
+        Pode-se acrescentar, ainda, um termo cinético \cite{verdon2019quantum}
         \begin{equation}\label{eq:form_qubo_cin}
-            \hat{H}_{\text{cin}} = \sum_{i,r} \frac{\hat{p}_{i,r}^2}{2m} .
+            \hat{H}_{\text{cin}} = \sum_{i,r} \frac{\hat{p}_{i,r}^2}{2m} ,
         \end{equation}
+        \noindent único termo da construção que envolve a quadratura $\hat{p}$. Ele estabelece o compromisso imposto pela relação de incerteza e retira o Hamiltoniano da base de Fock, de modo que o estado fundamental deixa de ser um único estado de base. A necessidade de um termo que relacione a construção à estrutura canônica do modo não é particularidade desta codificação, e reaparecerá sob outra forma na \autoref{sec:form_modular}.
 
-        Caso fosse omitido, o Hamiltoniano resultaria função exclusiva dos operadores de posição, diagonal na base correspondente e de espectro contínuo: o ínfimo do valor esperado seria atingido apenas por autoestados impróprios, perfeitamente localizados nos mínimos do potencial e, por conseguinte, não normalizáveis. O termo cinético estabelece o compromisso imposto pela relação de incerteza, a localização em posição implica dispersão em momento, do que decorrem um espectro discreto e um estado fundamental de largura finita em torno de cada mínimo. A necessidade de um termo que limite a extensão do estado no espaço de fases não é particularidade desta codificação, e reaparecerá sob outra forma na \autoref{sec:form_modular}.
-
-        O Hamiltoniano completo reúne as contribuições de custo, binarização, restrições e confinamento:
+        O Hamiltoniano completo reúne as contribuições de custo, binarização e restrições, e, opcionalmente, o termo cinético:
         \begin{equation}\label{eq:form_qubo_total}
             \begin{aligned}
-                \hat{H} ={} & \sum_{i=1}^{C} c_{0i}\, \hat{x}_{i,1}
-                + \sum_{r=1}^{C-1} \sum_{i=1}^{C} \sum_{j=1}^{C} c_{ij}\, \hat{x}_{i,r}\, \hat{x}_{j,r+1}
-                + \sum_{i=1}^{C} c_{i0}\, \hat{x}_{i,C} \\
-                & + \lambda_{\text{bin}} \sum_{i,r} \left( (\hat{x}'_{i,r})^2 - 1 \right)^2
-                + \lambda_{\text{cid}} \sum_{i=1}^{C} \left( \sum_{r=1}^{C} \hat{x}_{i,r} - 1 \right)^2 \\
-                & + \lambda_{\text{pos}} \sum_{r=1}^{C} \left( \sum_{i=1}^{C} \hat{x}_{i,r} - 1 \right)^2
-                + \sum_{i,r} \frac{\hat{p}_{i,r}^2}{2m} ,
+                \hat{H} ={} & \sum_{r=1}^{N} \sum_{i=0}^{N-1} \sum_{j=0}^{N-1} c_{ij}\, \hat{n}_{i,r}\, \hat{n}_{j,r+1}
+                + \lambda_{\text{bin}} \sum_{i,r} \left[ \hat{n}_{i,r} \left( \hat{n}_{i,r} - \hat{\mathbb{I}} \right) \right]^2 \\
+                & + \lambda_{\text{cid}} \sum_{i=0}^{N-1} \left( \sum_{r=1}^{N} \hat{n}_{i,r} - \hat{\mathbb{I}} \right)^2
+                + \lambda_{\text{pos}} \sum_{r=1}^{N} \left( \sum_{i=0}^{N-1} \hat{n}_{i,r} - \hat{\mathbb{I}} \right)^2 \\
+                & \left[ + \sum_{i,r} \frac{\hat{p}_{i,r}^2}{2m} \right] ,
             \end{aligned}
         \end{equation}
         \noindent em que $\lambda_{\text{bin}}$, $\lambda_{\text{cid}}$, $\lambda_{\text{pos}}$ e $m$ são hiperparâmetros do modelo. A solução é obtida pela minimização
@@ -81,13 +77,11 @@
 
     \subsection{Natureza da correspondência}\label{subsec:form_qubo_correspondencia}
 
-        A \autoref{eq:form_qubo_total} reproduz a modelagem binária, mas a correspondência entre as duas é de natureza assintótica, e não exata.
+        Sem o termo cinético, todos os termos da \autoref{eq:form_qubo_total} são funções dos operadores número, e o Hamiltoniano é diagonal na base produto de Fock. A correspondência com a modelagem binária torna-se, então, exata. Com corte $d = 2$, cada qumode reduz-se exatamente a um qubit, e o termo de binarização não age; com $d = 3$, o nível $n = 2$ passa a existir, e a binarização é efetivamente posta à prova.
 
-        Os autovalores de $\hat{x}'_{i,r}$ percorrem toda a reta real. O poço duplo da \autoref{eq:form_qubo_bin} favorece energeticamente as vizinhanças de $\pm 1$, porém a barreira que as separa é finita e o estado fundamental de cada modo possui amplitude não nula em toda a região intermediária. Os valores esperados $\langle \hat{x}_{i,r} \rangle$ aproximam-se de $0$ ou $1$ à medida que $\lambda_{\text{bin}}$ cresce, sem jamais assumi-los exatamente.
+        Os pesos podem ser escolhidos por uma cota do custo. Um ciclo sobre $N$ vértices percorre $N$ arestas, de modo que todo ciclo custa no máximo $U = N\, c_{\max}$, com $c_{\max} = \max_{i,j} c_{ij}$. Como o custo é não negativo e toda violação contribui com ao menos $1$ nas restrições, ou com ao menos $4$ na binarização, a escolha $\lambda_{\text{bin}} = \lambda_{\text{cid}} = \lambda_{\text{pos}} = U + 1$ garante que toda configuração inválida tenha energia superior à do melhor ciclo, e o estado fundamental codifica uma solução ótima.
 
-        Daí decorrem duas consequências. A primeira é que a correspondência com a modelagem binária só se estabelece no limite $\lambda_{\text{bin}} \to \infty$, e para valores finitos subsiste um desvio sistemático cuja magnitude depende da escolha do hiperparâmetro. A segunda é que $\lambda_{\text{bin}}$ compete com os demais pesos: valores insuficientes comprometem a binarização, enquanto valores excessivos tornam o termo de custo irrelevante em comparação, prejudicando a discriminação entre percursos de custos próximos.
-
-        A verificação da codificação, nesse contexto, não pode ser feita por argumento algébrico sobre a estrutura do Hamiltoniano, como será possível na \autoref{sec:form_fock}. Ela depende de comparação numérica entre os estados de energia mínima obtidos e as soluções de referência, apresentada no \autoref{cap:resultados}.
+        Essa exatidão, contudo, decorre justamente de o Hamiltoniano não empregar nenhuma propriedade contínua do modo: sem $\hat{p}$, o qumode é apenas um registro de $d$ níveis. Com o termo cinético, a correspondência deixa de ser exata. O estado fundamental passa a superpor estados de base, e a fração da sua probabilidade concentrada em atribuições válidas, e em particular na atribuição ótima, depende da competição entre $m$ e os pesos. Valores insuficientes dos pesos comprometem a binarização e as restrições, enquanto valores excessivos tornam o termo de custo irrelevante em comparação, prejudicando a discriminação entre ciclos de custos próximos. Nesse caso, a verificação depende de comparação numérica com as soluções de referência, apresentada no \autoref{cap:resultados}.
 
     \subsection{Limitação estrutural}\label{subsec:form_qubo_limitacao}
 
@@ -95,18 +89,18 @@
 
         Três características, contudo, tornam o mapeamento direto inadequado como codificação de trabalho.
 
-        A primeira é o custo em modos. Cada variável binária consome um qumode, de modo que um grafo de $N$ vértices, com $C = N-1$ cidades, exige $C^2$ modos. O crescimento quadrático é herdado da modelagem binária e não decorre de nenhuma necessidade do formalismo contínuo.
+        A primeira é o custo em modos. Cada variável binária consome um qumode, de modo que um grafo de $N$ vértices exige $N^2$ modos. O crescimento quadrático é herdado da modelagem binária e não decorre de nenhuma necessidade do formalismo contínuo.
 
-        A segunda é o custo em truncamento. O poço duplo da \autoref{eq:form_qubo_bin} é um operador quártico nos operadores de posição, e sua representação fiel em uma base de Fock truncada exige dimensão local não inferior a quatro níveis. Combinado ao crescimento quadrático do número de modos, isso conduz a um espaço de estados de dimensão ao menos $4^{C^2}$, o que inviabiliza a simulação clássica já para grafos de poucos vértices.
+        A segunda é o custo em truncamento. Para que a binarização seja efetivamente testada, cada modo precisa de ao menos três níveis, o que conduz a um espaço de estados de dimensão $3^{N^2}$. Combinado ao crescimento quadrático do número de modos, isso inviabiliza a simulação clássica já para grafos de poucos vértices.
 
         A terceira, e mais relevante do ponto de vista conceitual, diz respeito ao papel atribuído ao qumode. Nesta codificação, cada modo transporta uma única variável binária, e a estrutura contínua de seu espaço de estados, a propriedade que distingue o paradigma, não é empregada como recurso, mas tratada como obstáculo a ser suprimido energeticamente. O espaço de Hilbert de dimensão infinita de cada modo é utilizado para representar dois valores.
 
-        Essa observação sugere a direção da codificação seguinte. Se o espaço de Fock já oferece um conjunto discreto e enumerável de estados, a discretização não precisa ser imposta: cabe perguntar qual grandeza do problema pode ser diretamente associada aos níveis de ocupação, dispensando tanto o poço duplo quanto a proliferação de modos. A \autoref{sec:form_fock} apresenta essa construção.
+        Essa observação sugere a direção da codificação seguinte. Se o espaço de Fock já oferece um conjunto discreto e enumerável de estados, não há razão para usar apenas dois deles: cabe perguntar qual grandeza do problema pode ser diretamente associada a todos os níveis de ocupação, dispensando tanto a binarização quanto a proliferação de modos. A \autoref{sec:form_fock} apresenta essa construção.
 
 
 \section{Codificação posicional por níveis de Fock}\label{sec:form_fock}
 
-    A elaboração apresentada na \autoref{sec:form_qubo} reproduz, no formalismo de variáveis contínuas, a estrutura de um modelo QUBO em qubits. Essa correspondência direta tem valor de verificação, mas carrega para o novo formalismo uma característica que lhe é estranha: a necessidade de uma variável binária por par cidade-posição, cada uma exigindo um qumode próprio e um termo de penalização que force seu espectro contínuo a comportar-se de modo discreto.
+    A elaboração apresentada na \autoref{sec:form_qubo} reproduz, no formalismo de variáveis contínuas, a estrutura de um modelo QUBO em qubits. Essa correspondência direta tem valor de verificação, mas carrega para o novo formalismo uma característica que lhe é estranha: a necessidade de uma variável binária por par vértice-posição, cada uma exigindo um qumode próprio e um termo que restrinja o modo a apenas dois de seus níveis.
 
     A codificação descrita nesta seção parte da observação de que essa discretização não precisa ser imposta: ela já está disponível na estrutura do espaço de Fock. O espectro do operador número é discreto por construção, e seus autoestados $\ket{0}, \ket{1}, \ket{2}, \dots$ fornecem um conjunto enumerável de rótulos sem que nenhum termo adicional seja necessário \cite{weedbrook2012gaussian}. A questão passa a ser, então, qual grandeza do problema deve ser associada a esses rótulos.
 
@@ -116,7 +110,7 @@
 
     \subsection{Espaços de rota e níveis de Fock}\label{subsec:form_fock_niveis}
 
-        Cada veículo $k \in \{1, \dots, K\}$ percorre uma rota com até $R$ posições, e cada par $(k, r)$, com $r \in \{1, \dots, R\}$, constitui um \emph{espaço de rota}. O número de posições por veículo segue a cota da \autoref{eq:form_mod_R}, apresentada na \autoref{subsec:form_mod_slots}; no TSP, tem-se $R = C$.
+        Cada veículo $k \in \{1, \dots, K\}$ pode, em princípio, atender todas as cidades, de modo que sua rota tem até $R = C$ posições. Cada par $(k, r)$, com $r \in \{1, \dots, R\}$, constitui um \emph{espaço de rota}.
 
         \begin{defi}[Codificação posicional]\label{defi:cod_posicional}
             Associa-se a cada cidade $i \in \{1, \dots, C\}$ um qumode, truncado na dimensão
@@ -139,7 +133,7 @@
 
         O nível $\ell$ coincide, a menos de uma unidade, com o rótulo escalar $\mathrm{id}(k, r) = (k-1)R + r$ dos espaços de rota, empregado também na \autoref{sec:form_modular}. Todos os níveis do espaço truncado têm significado, de modo que nenhum termo é necessário para excluir níveis sem interpretação. O depósito não recebe modo próprio: sua participação na rota está inteiramente determinada pela definição do problema, pois ele ocupa o início e o fim de toda rota. Bastam, portanto, $C$ qumodes, e o espaço de estados tem dimensão $(RK)^C$.
 
-        Para exemplificar o caso $K = 1$, considere-se $C = 4$, com $R = 4$, e o estado $\ket{1\,3\,0\,2}$: a cidade $1$ ocupa a segunda posição, a cidade $2$ a quarta, a cidade $3$ a primeira e a cidade $4$ a terceira, o que corresponde ao percurso $0 \rightarrow 3 \rightarrow 1 \rightarrow 4 \rightarrow 2 \rightarrow 0$. No caso $K = 2$, com $R = 3$, o nível $\ell = 4$ indica a segunda posição do segundo veículo.
+        Para exemplificar o caso $K = 1$, considere-se $C = 4$, com $R = 4$, e o estado $\ket{1\,3\,0\,2}$: a cidade $1$ ocupa a segunda posição, a cidade $2$ a quarta, a cidade $3$ a primeira e a cidade $4$ a terceira, o que corresponde ao percurso $0 \rightarrow 3 \rightarrow 1 \rightarrow 4 \rightarrow 2 \rightarrow 0$. No caso $K = 2$, com $C = 3$ e, portanto, $R = 3$, o nível $\ell = 4$ indica a segunda posição do segundo veículo.
 
         A unicidade de atendimento é automática: cada cidade possui um único modo, que se encontra em um único nível. Os termos do Hamiltoniano tratam, portanto, apenas da organização das rotas. Para escrevê-los, define-se o projetor da cidade $i$ sobre o espaço de rota $(k, r)$,
         \begin{equation}\label{eq:form_fock_proj}
@@ -174,8 +168,10 @@
 
         Três condições separam as configurações válidas das demais. A \emph{colisão} impede que duas cidades ocupem o mesmo espaço de rota:
         \begin{equation}\label{eq:form_fock_hcol}
-            \hat{H}_{\text{col}} = \sum_{k=1}^{K} \sum_{r=1}^{R} \sum_{i<j} \hat{\Pi}_i^{(k,r)} \hat{\Pi}_j^{(k,r)} .
+            \hat{H}_{\text{col}} = \sum_{k=1}^{K} \sum_{r=1}^{R} \hat{\nu}_{k,r} \left( \hat{\nu}_{k,r} - \hat{\mathbb{I}} \right)
+            = 2 \sum_{k=1}^{K} \sum_{r=1}^{R} \sum_{i<j} \hat{\Pi}_i^{(k,r)} \hat{\Pi}_j^{(k,r)} ,
         \end{equation}
+        \noindent que conta, em cada espaço de rota, os pares ordenados de cidades que o ocupam simultaneamente.
 
         A \emph{lacuna} exige que as rotas sejam compactadas à esquerda, isto é, que nenhuma posição vazia preceda uma posição ocupada na mesma rota:
         \begin{equation}\label{eq:form_fock_hgap}
@@ -201,20 +197,20 @@
 
     \subsection{Corretude da codificação}\label{subsec:form_fock_corretude}
 
-        Todos os operadores da \autoref{eq:form_fock_total} são diagonais na base produto de Fock. O problema de autovalores reduz-se, assim, à minimização de uma função sobre as $(RK)^C$ configurações $\boldsymbol{\ell}$, e a truncagem na dimensão $RK$ não altera nenhum autovalor, pois todos os níveis retidos têm significado e nenhum termo acopla níveis distintos. Isso permite enunciar a corretude de modo exato. Denota-se por $\mathcal{S}_R$ o conjunto das soluções em que cada veículo atende no máximo $R$ cidades e respeita sua capacidade, e por $z^\ast$ o menor custo em $\mathcal{S}_R$.
+        Todos os operadores da \autoref{eq:form_fock_total} são diagonais na base produto de Fock. O problema de autovalores reduz-se, assim, à minimização de uma função sobre as $(RK)^C$ configurações $\boldsymbol{\ell}$, e a truncagem na dimensão $RK$ não altera nenhum autovalor, pois todos os níveis retidos têm significado e nenhum termo acopla níveis distintos. Isso permite enunciar a corretude de modo exato. Denota-se por $\mathcal{S}$ o conjunto das soluções com até $K$ rotas que respeitam as capacidades, e por $z^\ast$ o menor custo em $\mathcal{S}$.
 
         \begin{prop}[Corretude da codificação posicional]\label{prop:form_fock_corretude}
-            Considerem-se \\$c_{\max} = \max_{i,j} c_{ij}$ e $U = (C + K)\, c_{\max}$. Se $\mathcal{S}_R \neq \varnothing$ e
+            Considerem-se $c_{\max} = \max_{i,j} c_{ij}$ e $U = (C + K)\, c_{\max}$. Se $\mathcal{S} \neq \varnothing$ e
             \begin{equation}\label{eq:form_fock_lambda}
                 \lambda_{\text{col}},\ \lambda_{\text{gap}} > U
                 \qquad \text{e, para } K \geq 2, \qquad \lambda_{\text{cap}} > U ,
             \end{equation}
-            \noindent então todo estado de base de energia mínima de $\hat{H}$ representa uma solução de $\mathcal{S}_R$ de custo $z^\ast$.
+            \noindent então todo estado de base de energia mínima de $\hat{H}$ representa uma solução de $\mathcal{S}$ de custo $z^\ast$.
         \end{prop}
 
         \noindent\textit{Demonstração.} Como $\hat{H}$ é diagonal, basta comparar as energias $E(\boldsymbol{\ell})$ das configurações. Em toda configuração, cada termo de $\hat{H}_{\text{dist}}$ é não negativo, $h_{\text{col}}$ e $h_{\text{gap}}$ são inteiros não negativos e, como as demandas são inteiras, $h_{\text{cap}}$ também é inteiro e não negativo.
 
-        Uma configuração sem colisão, sem lacuna e sem excesso de carga define rotas compactadas à esquerda, com no máximo $R$ cidades cada e capacidades respeitadas, isto é, uma solução de $\mathcal{S}_R$. Nela os três termos de restrição anulam-se e $E(\boldsymbol{\ell})$ é o custo dessa solução. Reciprocamente, toda solução de $\mathcal{S}_R$ é representada por ao menos uma configuração desse tipo, de modo que o menor valor de $E$ sobre as configurações válidas é $z^\ast$. Uma solução com $K$ rotas percorre no máximo $C + K$ arestas, cada uma de custo no máximo $c_{\max}$, donde $z^\ast \leq U$.
+        Uma configuração sem colisão, sem lacuna e sem excesso de carga define rotas compactadas à esquerda que respeitam as capacidades, isto é, uma solução de $\mathcal{S}$. Nela os três termos de restrição anulam-se e $E(\boldsymbol{\ell})$ é o custo dessa solução. Reciprocamente, toda solução de $\mathcal{S}$ é representada por ao menos uma configuração desse tipo, de modo que o menor valor de $E$ sobre as configurações válidas é $z^\ast$. Uma solução com $K$ rotas percorre no máximo $C + K$ arestas, cada uma de custo no máximo $c_{\max}$, donde $z^\ast \leq U$.
 
         Se a configuração viola alguma condição, ao menos um dos termos de restrição vale $1$ ou mais. Como $\hat{H}_{\text{dist}} \geq 0$, decorre
         \begin{equation*}
@@ -224,7 +220,7 @@
 
         \bigskip
 
-        A condição da \autoref{eq:form_fock_lambda} é suficiente, não necessária, e deliberadamente conservadora; a escolha $\lambda = U + 1$ corresponde à margem unitária adotada nas simulações. O conjunto $\mathcal{S}_R$ admite veículos sem cidades. Com $K = 2$, a cota da \autoref{eq:form_mod_R} dá $R \leq C - 1$, de modo que toda solução de $\mathcal{S}_R$ emprega os dois veículos, e $z^\ast$ coincide com o ótimo do CVRP com frota obrigatória.
+        A condição da \autoref{eq:form_fock_lambda} é suficiente, não necessária, e deliberadamente conservadora; a escolha $\lambda = U + 1$ corresponde à margem unitária adotada nas simulações. O conjunto $\mathcal{S}$ admite veículos sem cidades. Quando nenhum veículo comporta a demanda total, como nas instâncias com $K = 2$ e capacidades construídas com folga de 20\% sobre a demanda média, toda solução de $\mathcal{S}$ emprega os dois veículos, e $z^\ast$ coincide com o ótimo do CVRP com frota obrigatória.
 
         O estado fundamental é degenerado. No TSP, cada rota aparece nos dois sentidos de percurso; no VRP, também podem ser permutados os rótulos de veículos de mesma capacidade. Todas essas configurações representam soluções ótimas, e a decodificação as reúne.
 
@@ -232,23 +228,23 @@
 
     \subsection{Custo em recursos}\label{subsec:form_fock_recursos}
 
-        No TSP, a codificação posicional representa um grafo de $N$ vértices com $C = N - 1$ qumodes de corte $d = C$, enquanto a elaboração da \autoref{sec:form_qubo} requer um qumode por par cidade-posição. Como o poço duplo que impõe o comportamento binário é um operador quártico, sua representação fiel exige corte local não inferior a quatro níveis. A \autoref{tab:form_comparacao_recursos} contrasta as duas sob a mesma convenção de depósito.
+        No TSP, a codificação posicional representa um grafo de $N$ vértices com $C = N - 1$ qumodes de corte $d = C$, enquanto a elaboração da \autoref{sec:form_qubo} requer $N^2$ qumodes, um por par vértice-posição, com ao menos três níveis para que a binarização seja posta à prova. A \autoref{tab:form_comparacao_recursos} contrasta as duas.
 
         \begin{table}[!htb]
         \centering
-        \caption{Recursos exigidos pelas duas codificações do TSP em qumodes, para um grafo de $N$ vértices com depósito designado.}
+        \caption{Recursos exigidos pelas duas codificações do TSP em qumodes, para um grafo de $N$ vértices: mapeamento direto com corte $d = 3$ e codificação posicional com corte $d = C$.}
         \label{tab:form_comparacao_recursos}
         \begin{tabular}{crrrr}
         \hline
         & \multicolumn{2}{c}{\textbf{Mapeamento direto QUBO}} & \multicolumn{2}{c}{\textbf{Codificação posicional}} \\
         $N$ & qumodes & dimensão & qumodes & dimensão \\
         \hline
-        3 & 4  & $256$                  & 2 & $4$ \\
-        4 & 9  & $2{,}6 \times 10^{5}$  & 3 & $27$ \\
-        5 & 16 & $4{,}3 \times 10^{9}$  & 4 & $256$ \\
-        6 & 25 & $1{,}1 \times 10^{15}$ & 5 & $3\,125$ \\
-        7 & 36 & $4{,}7 \times 10^{21}$ & 6 & $46\,656$ \\
-        8 & 49 & $3{,}2 \times 10^{29}$ & 7 & $8{,}2 \times 10^{5}$ \\
+        3 & 9  & $19\,683$              & 2 & $4$ \\
+        4 & 16 & $4{,}3 \times 10^{7}$  & 3 & $27$ \\
+        5 & 25 & $8{,}5 \times 10^{11}$ & 4 & $256$ \\
+        6 & 36 & $1{,}5 \times 10^{17}$ & 5 & $3\,125$ \\
+        7 & 49 & $2{,}4 \times 10^{23}$ & 6 & $46\,656$ \\
+        8 & 64 & $3{,}4 \times 10^{30}$ & 7 & $8{,}2 \times 10^{5}$ \\
         \hline
         \end{tabular}
         \fonte{Autoria própria (2026)}
@@ -293,13 +289,13 @@
 
     \subsection{Espaços de rota e cotas de dimensionamento}\label{subsec:form_mod_slots}
 
-        Define-se \emph{espaço de rota} como o par ordenado
+        Define-se espaço de rota como o par ordenado
         \begin{equation}\label{eq:form_mod_slot}
             (k, r), \qquad k \in \{1, \dots, K\}, \quad r \in \{1, \dots, R\} ,
         \end{equation}
         \noindent em que $k$ identifica o veículo e $r$ a posição ocupada na rota desse veículo. Para fins de registro, o par admite o rótulo escalar $\mathrm{id}(k,r) = (k-1)R + r$, o mesmo que, deslocado de uma unidade, define os níveis da \autoref{eq:form_fock_nivel}, mas que não constitui, aqui, a codificação física: veículo e posição permanecem graus de liberdade modulares distintos.
 
-        O número de posições por veículo não precisa ser tomado igual a $C$. Quando todos os veículos são obrigatórios, vale 
+        O número de posições por veículo não precisa ser tomado igual a $C$, como na \autoref{sec:form_fock}. Quando todos os veículos são obrigatórios, vale 
         \begin{equation}\label{eq:form_mod_R}
             R = \min\left\{ C, \;
             \left\lfloor \frac{\max_k Q_k}{\min_i q_i} \right\rfloor, \;
@@ -555,7 +551,7 @@
 
         Essa modificação altera ligeiramente o papel atribuído à otimização. Sem a regularização, o Hamiltoniano modular ideal descreve a paisagem de energia do VRP diretamente sobre o toro das fases modulares. Com $\lambda_{\text{ph}} > 0$, a otimização passa a solicitar, adicionalmente, uma realização física de baixa energia para aquela configuração modular. A energia do estado fundamental regularizado não precisa, portanto, coincidir exatamente com o custo ótimo $z^{\ast}$ do VRP. A grandeza empregada para recuperar a solução combinatória é a rota decodificada, e não o valor absoluto da energia regularizada.
 
-        Na prática, $\lambda_{\text{ph}}$ deve ser grande o suficiente para suprimir estados de alto número de fótons que buscam o corte, e pequeno o suficiente para que a estrutura modular dos espaços de rota permaneça bem resolvida. A convergência deve, por conseguinte, ser verificada conjuntamente no corte de Fock e em $\lambda_{\text{ph}}$, acompanhada de diagnósticos como o número médio de fótons e a massa de probabilidade nas proximidades do corte.
+        Na prática, $\lambda_{\text{ph}}$ deve ser grande o suficiente para suprimir estados de alto número de fótons que buscam o corte, e pequeno o suficiente para que a estrutura modular dos espaços de rota permaneça bem resolvida. A convergência deve, por conseguinte, ser verificada conjuntamente no corte de Fock e em $\lambda_{\text{ph}}$, acompanhada de diagnósticos como o número médio de fótons e a massa de probabilidade nas proximidades do corte. Na representação truncada, o próprio corte pode assumir esse papel, como se discute na \autoref{subsec:form_mod_truncagem}.
 
     \subsection{Representação em dimensão finita}\label{subsec:form_mod_truncagem}
 
@@ -564,6 +560,8 @@
         A relação de Weyl da \autoref{eq:form_mod_weyl_rel} apoia-se na relação canônica de comutação, que não é preservada pelos operadores de posição e momento truncados. Em consequência, os operadores $\hat{W}_{x,i}$ e $\hat{W}_{p,i}$ representados em dimensão finita não comutam exatamente, e a violação concentra-se nos níveis de Fock mais altos, onde a truncagem atua. A codificação permanece fiel em um subespaço de baixa energia, cuja extensão cresce com $d$.
 
         Daí decorrem duas exigências de implementação. A primeira é que os operadores de Weyl sejam construídos a partir dos elementos de matriz exatos do operador de deslocamento, e não pela exponenciação de quadraturas previamente truncadas, procedimento que amplifica desnecessariamente a violação da comutação. A segunda é que os produtos de operadores que atuam sobre um mesmo modo sejam simetrizados, de modo a preservar as propriedades que a construção exata lhes assegura: a hermiticidade, por meio do anticomutador nos termos de custo, e adicionalmente a positividade semidefinida, por meio da forma de sanduíche nos termos de penalização. Em ambos os casos, as expressões simetrizadas convergem às da construção exata à medida que $d$ cresce.
+
+        A truncagem tem ainda um efeito sobre a regularização da \autoref{subsec:form_mod_regularizacao}. No espaço truncado, o número de fótons de cada modo é limitado por construção, $\hat{n}_i \leq (d-1)\,\hat{\mathbb{I}}$, de modo que o próprio corte impede a fuga para estados de energia arbitrariamente alta. Em simulação, o termo $\hat{H}_{\text{ph}}$ pode, assim, ser desligado ($\lambda_{\text{ph}} = 0$), e o corte passa a desempenhar o papel de regularizador; a convergência é então acompanhada apenas em $d$.
 
         A escolha de $d$ é, assim, um parâmetro da representação, e não da codificação. Sua determinação é objeto do \autoref{cap:resultados}.
 
@@ -608,4 +606,4 @@
         \end{equation}
         \noindent gera translações de $\hat{p}_i$ da ordem de um espaçamento de veículo $b/K$, preservando funções de $\hat{x}_i$. Tais operadores não comutam com o Hamiltoniano de custo completo e podem, por conseguinte, induzir dinâmica entre configurações candidatas. Sua realização física e seu desempenho algorítmico constituem questões distintas da validade do Hamiltoniano de custo, e não são tratados neste trabalho.
 
-        Observa-se, por fim, que o número de modos permanece $N-1$, idêntico ao da codificação anterior, ainda que o problema representado seja estritamente mais geral. A extensão do TSP ao VRP capacitado é obtida sem acréscimo de modos, por utilização da quadratura que permanecia ociosa.
+        Observa-se, por fim, que o número de modos permanece $C$, idêntico ao da codificação anterior, ainda que o problema representado seja estritamente mais geral. A extensão do TSP ao VRP capacitado é obtida sem acréscimo de modos, por utilização da quadratura que permanecia ociosa.
