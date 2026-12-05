@@ -1,7 +1,365 @@
-\chapter{Resultados e Discussão}\label{cap:resultados}
+\chapter{Resultados e Discussões}\label{cap:resultados}
 
-    Texto a ser implementado
+Na segunda fase, o estado fundamental do Hamiltoniano modular codifica a rota ótima quando o corte é grande o bastante para que a diferença de sobra de codificação entre perfis de rota fique abaixo da diferença de custo entre as rotas candidatas. A energia do fundamental, por outro lado, fica várias vezes acima de $z^\ast$ em todo corte simulável, e por isso a comparação com a força bruta é feita pela rota decodificada. O VQE não alcança o fundamental, mas fornece, por amostragem, rotas válidas e próximas do ótimo, e supera o acaso nas instâncias em que o acaso não basta.
 
-\section{Penalidades}\label{sec:res_penalidades}
+O capítulo segue as duas fases do delineamento da Metodologia (\autoref{sec:met_delineamento}). A \autoref{sec:res_fase1} trata da primeira fase, que reúne as três modelagens anteriores ao Hamiltoniano modular, todas resolvidas apenas por solução exata: o mapeamento do QUBO em qumodes, que verifica se o TSP pode ser representado nesse formalismo; o TSP por níveis de Fock, com um qumode por cidade; e a extensão ao VRP pelo aumento do corte, com um bloco de níveis por veículo. As Seções~\ref{sec:res_penalidades} a~\ref{sec:res_recursos} tratam da segunda, dedicada ao Hamiltoniano modular, em que a posição na rota e o veículo de cada cidade são codificados nas duas quadraturas do mesmo qumode. Nela, o estado fundamental é obtido por diagonalização exata e comparado à enumeração das soluções, e o VQE é avaliado pelas rotas que fornece por amostragem. Cada seção apresenta o resultado, discute o que ele significa e, quando houve, registra a decisão de método que dele decorreu.
 
-\section{Energia}\label{sec:res_energia}
+% ===========================================================================
+\section{Primeira fase: codificações anteriores ao Hamiltoniano modular}\label{sec:res_fase1}
+
+\nota{Seção em preparação. As simulações desta fase estão sendo refeitas com o código \texttt{secoes\_fock} (bloco \texttt{BLOCO\_FOCK} do \texttt{exp\_run.py}); os números entram quando os arquivos \texttt{tabela\_secao31.csv} e \texttt{tabela\_secao32.csv} estiverem prontos.}
+
+\subsection{Mapeamento direto}\label{sec:res_fase1_qubo}
+
+\nota{Previsto: tabela por caso $(N, d)$ com a dimensão $d^{N^2}$, $E_0$, $z^\ast$, a verificação $E_0 = z^\ast$, o número de configurações viáveis (que deve ser $N!$) e a separação entre $z^\ast$ e a menor energia inviável; efeito do termo cinético $\hat{p}^2/2m$ nos casos pequenos; figura do espectro. Sem o termo cinético, o fundamental deve coincidir com a rota ótima em todos os casos, porque o Hamiltoniano é diagonal e os pesos valem $U + 1$. O ponto a registrar é o alcance: a dimensão $3^{N^2}$ limita o mapeamento a $N = 3$ ou $4$, e o qumode funciona como um qubit (\autoref{sec:form_qubo}).}
+
+% TODO tabela: N, corte d, dimensão d^(N^2), E0, z*, E0 = z*, todos os fundamentais viáveis,
+%   número de configurações viáveis (N!), separação, conferência do operador (max_dif_abs).
+% TODO termo cinético: P(viável) e P(ótima) no fundamental, para os valores de m testados.
+% TODO figura: espectro_<caso>.png com os níveis mais baixos, z* e a menor energia inviável.
+
+\subsection{Codificação posicional}\label{sec:res_fase1_fock}
+
+\nota{Previsto: tabela do TSP ($K = 1$, $N = 3$ a $9$) e do VRP ($K = 2$, $N = 4$ a $8$) com o corte $CK$, a dimensão $(CK)^C$, $E_0$, $z^\ast$, a verificação $E_0 = z^\ast$, a degenerescência do fundamental, a contagem de configurações viáveis contra a força bruta, a separação e o tempo de execução. O fundamental deve ser exatamente a rota ótima em todos os casos (\autoref{prop:form_fock_corretude}). A redução de $N^2$ para $C$ modos permite chegar a 8 ou 9 vértices no TSP, contra 3 ou 4 no mapeamento direto. O impasse é que a exatidão vem justamente de o Hamiltoniano ser diagonal na base de Fock: o qumode funciona como um qudit de dimensão $CK$, e no VRP o corte cresce com o produto $CK$. Esse diagnóstico motiva a segunda fase.}
+
+% TODO figuras: espectro_<caso>.png e rota_<caso>.png de um caso de cada problema; dimensão do espaço por codificação.
+% TODO instâncias: se vierem do gerador próprio do secoes_fock, e não do graphs.py, dizer que os números
+%   não se comparam diretamente aos da segunda fase.
+
+% ===========================================================================
+\section{Penalidades e cutoff mínimo do estado fundamental}\label{sec:res_penalidades}
+
+Com os pesos da regra (\autoref{sec:met_regra}), o estado fundamental decodifica a rota ótima a partir de um cutoff que depende da instância. Com $C = 4$ e $K = 2$, porém, a decodificação falha em 5 de 6 instâncias, e a falha vem da distância, não das penalidades.
+
+O teste comparou, por diagonalização exata, três hipóteses para a falha do fundamental em decodificar a rota ótima, resumidas na \autoref{tab:res_hipoteses}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Hipóteses testadas para a falha do estado fundamental em decodificar a rota ótima.}
+  \label{tab:res_hipoteses}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}X}
+    \toprule
+    Hipótese & O que a testa \\
+    \midrule
+    H1, penalidade fraca & pesos fixos ($\lambda = 30$) contra os da regra \\
+    H2, corte de Fock & termo de número de fótons desligado ($\lambda_{\text{ph}} = 0$) contra $\lambda_{\text{ph}} = 0{,}005$ \\
+    H3, viés estrutural & o que restasse se nada mudasse com as variantes \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+A primeira rodada usou $C = 4$, $K = 1$, semente 42 e $d = 5$, $6$, $8$ e $10$. Em cada ponto foram registradas a energia, a contribuição de cada termo, a rota decodificada e a população dos níveis mais altos de Fock. A segunda rodada estendeu a comparação às demais combinações de cidades e veículos, com os pesos da regra, exigindo que o acerto se confirmasse nos cutoffs seguintes. Duas verificações completaram o teste: cinco sementes adicionais em $C = 4$, com $K = 1$ e $2$ e $d = 5$, $8$, $12$ e $16$; e a comparação, termo a termo, da energia do fundamental entre uma instância em que a decodificação falha e outra em que acerta ($C = 4$, $K = 2$, sementes 42 e 3).
+
+A regra dos pesos (\autoref{sec:met_regra}) parte de $U = (C + K)\,c_{\max}$, uma cota do custo de qualquer solução, e fixa $\lambda_{\text{gap}} = \lambda_{\text{veh}} = \lambda_{\text{cap}} = U + 1$ e $\lambda_{\text{col}} = C\,c_{\max} + U + 1$; com um veículo, $\lambda_{\text{veh}} = \lambda_{\text{cap}} = 0$. Cada peso fica, assim, acima do maior ganho de custo que uma violação poderia trazer. O peso fixo usa $\lambda = 30$ em todos os termos, independentemente da instância.
+
+A primeira simulação com os pesos fixos em relação à regra foi tomada na instância $C = 4$, $K = 1$, semente 42, $z^\ast = 32$. A \autoref{tab:res_peso_fixo} mostra o custo da rota decodificada do fundamental.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Custo da rota decodificada do fundamental com peso fixo e com a regra dos pesos ($C = 4$, $K = 1$, semente 42, $z^\ast = 32$).}
+  \label{tab:res_peso_fixo}
+  \begin{tabular}{llcccc}
+    \toprule
+    Pesos & $\lambda_{\text{ph}}$ & $d = 5$ & $d = 6$ & $d = 8$ & $d = 10$ \\
+    \midrule
+    $\lambda = 30$ para todos os termos & 0 e 0,005 & 37 & 37 & 37 & 37 \\
+    regra da \autoref{sec:met_regra} & 0 e 0,005 & 37 & 48 & 32 & 32 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Com o peso fixo, a rota decodificada custa 37 em todos os cutoffs; com a regra, a ótima aparece em $d = 8$ e $d = 10$. O peso $\lambda_{\text{ph}}$ não altera o resultado: entre 0 e 0,005, $E_0$ muda só na quarta casa decimal (de 272,70 para 272,74 em $d = 5$), e a rota decodificada é a mesma em todos os cutoffs.
+
+A partir destas simulações foram definidos os pesos da regra, que acertam onde o peso fixo erra, e desligam o termo de fótons, que não muda nenhuma decodificação. Na representação truncada, o corte cumpre o papel de regularizador (\autoref{subsec:form_mod_truncagem}).
+
+A simulação seguinte utilizou o critério que exige que a melhor rota válida do fundamental seja a ótima, com $P(\text{ótima} \mid \text{válida})$ de pelo menos o dobro do acaso, e que isso se mantenha nos cutoffs seguintes; a \autoref{tab:res_cutoff_minimo} dá esse cutoff mínimo para cada combinação de cidades e veículos.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Menor cutoff a partir do qual o fundamental decodifica a rota ótima de forma estável, por número de cidades e de veículos.}
+  \label{tab:res_cutoff_minimo}
+  \begin{tabularx}{\textwidth}{cc>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}X}
+    \toprule
+    $C$ & $K$ & Cutoff mínimo & Observação \\
+    \midrule
+    3 & 1 & 11 & \\
+    3 & 2 & 9 & \\
+    3 & 3 & não se aplica & instância com uma só solução: o critério do dobro do acaso fica impossível \\
+    4 & 1 & 9 & mantido até $d = 20$ \\
+    4 & 2 & não atingido até $d = 16$ & viés de perfil (\autoref{sec:res_decod}) \\
+    4 & 3 & 9 & mantido até $d = 20$ \\
+    5 & 1 & 6 & \\
+    5 & 2 & não atingido até $d = 10$ & limite de dimensão em $d = 11$ (161.051) \\
+    5 & 3 & não atingido até $d = 10$ & limite de dimensão em $d = 11$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Para medir a variação entre instâncias, a mesma verificação foi repetida em cinco sementes adicionais em $C = 4$, com um e com dois veículos e cutoffs 5, 8, 12 e 16 (\autoref{tab:res_sementes}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Cutoff a partir do qual o critério é atingido, por semente, em $C = 4$ com um e dois veículos.}
+  \label{tab:res_sementes}
+  \begin{tabularx}{\textwidth}{c>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+    \toprule
+    Semente & $K = 1$ & $K = 2$ \\
+    \midrule
+    42 & estável a partir de $d = 9$ & não atingido até $d = 16$ \\
+    1 & falha em $d = 8$ e volta em 12 e 16, sem confirmação suficiente & não atingido até $d = 16$ \\
+    2 & estável a partir de $d = 5$ & não atingido até $d = 16$ \\
+    3 & não atingido até $d = 16$ & estável a partir de $d = 5$ \\
+    4 & estável a partir de $d = 8$ & não atingido até $d = 16$ \\
+    5 & não atingido até $d = 16$ & não atingido até $d = 16$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Com $K = 1$, três das seis instâncias atingem o critério até $d = 9$ e duas não o atingem até $d = 16$, de modo que o cutoff mínimo varia com a instância. Com $K = 2$, cinco das seis falham, e nelas $P(\text{ótima} \mid \text{válida})$ fica abaixo do acaso (0,056) e cai com o cutoff: na semente 5, de 0,044 em $d = 5$ para 0,0005 em $d = 16$. Nesses casos o fundamental converge para outra solução, e aumentar o cutoff não corrige a decodificação.
+
+Para identificar a causa da falha com $K = 2$, a \autoref{tab:res_termos} compara, com os pesos da regra, a instância que falha (semente 42, $z^\ast = 41$) com a que funciona (semente 3, $z^\ast = 34$), termo a termo da energia do fundamental.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Contribuição de cada termo à energia do fundamental, com os pesos da regra, na instância que falha (semente 42) e na que acerta (semente 3), $C = 4$, $K = 2$.}
+  \label{tab:res_termos}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{cccccccc}
+    \toprule
+    Semente & $d$ & \shortstack{Rota\\decodificada} & Distância & Colisão & Lacuna & Veículo & Discretização \\
+    \midrule
+    42 & 5  & 52 & 49,1 & 156,0 & 22,3 & 5,2 & 36,3 \\
+    42 & 16 & 52 & 46,9 & 100,0 & 11,2 & 5,7 & 28,1 \\
+    3  & 5  & 34 & 36,4 & 155,8 & 22,7 & 5,1 & 36,3 \\
+    3  & 16 & 34 & 32,1 & 100,2 & 11,0 & 5,7 & 28,1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Os termos de penalidade coincidem entre as duas instâncias em cada cutoff; a diferença está só na distância. O termo de discretização, que penaliza o afastamento das variáveis modulares $\theta$ e $\varphi$ dos nós da grade $R \times K$ (\autoref{subsec:form_mod_disc}), também coincide (36,3 em $d = 5$ e 28,1 em $d = 16$) e diminui com o cutoff, porque um corte maior permite estados mais concentrados nos nós; ele não é condição de viabilidade e, por isso, não distingue as rotas. Na semente 3, o termo de distância se aproxima de $z^\ast = 34$; na semente 42, fica em torno de 47, entre o ótimo (41) e a rota decodificada (52). O fundamental da instância que falha não troca penalidade por distância: paga a mesma penalidade e mais distância. A falha, portanto, não decorre de desequilíbrio entre os pesos, e sim do viés de perfil da \autoref{sec:res_vies}.
+
+Com o peso fixo $\lambda = 30$, a semente 42 recupera a rota ótima em $d = 16$ (custo 41, massa ótima 0,30), o que indica que a sobrecarga de codificação cresce com os pesos de penalidade. Esse efeito aparece em uma única instância, e o mesmo peso fixo falha em $C = 4$, $K = 1$, onde a regra acerta. Ele não indica que pesos menores sejam melhores, e sim uma troca: pesos altos protegem as restrições e oneram mais alguns perfis. Em cutoff finito, a regra garante as restrições, mas não que o fundamental favoreça a rota ótima; essa limitação é retomada na Conclusão.
+
+% ===========================================================================
+\section{Energia do estado fundamental contra o cutoff}\label{sec:res_energia}
+
+Com cutoff simulável, a energia do estado fundamental fica entre 4,8 e 6,3 vezes o custo ótimo, e mesmo assim o fundamental pode codificar a rota ótima (\autoref{sec:res_decod}). A energia, portanto, não serve de critério de comparação com a força bruta.
+
+A energia do fundamental foi obtida por diagonalização exata, sem VQE, na instância $C = 5$ da Metodologia (\autoref{sec:met_instancias}), nas versões TSP ($K = 1$) e VRP ($K = 2$, capacidades $10/10$ e $12/8$), com cutoffs ímpares de 5 a 29. Os cutoffs 29 no TSP e 27 e 29 no VRP não couberam no limite de 32~GB por tarefa.
+
+A energia diminui com o cutoff, mas devagar: $E_0$ decresce estritamente nas três versões (correlação de Spearman igual a $-1$, resíduo de convergência da ordem de $10^{-7}$), e a \autoref{tab:res_energia} dá os valores no menor e no maior cutoff simulado.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Energia do estado fundamental no menor e no maior cutoff simulado, $C = 5$.}
+  \label{tab:res_energia}
+  \begin{tabular}{lcccc}
+    \toprule
+    Versão & $z^\ast$ & \shortstack{$E_0$ no\\menor cutoff} & \shortstack{$E_0$ no\\maior cutoff} & \shortstack{$E_0/z^\ast$\\final} \\
+    \midrule
+    TSP ($K = 1$) & 47,46 & 392,3 ($d = 5$) & 297,1 ($d = 27$) & 6,26 \\
+    VRP ($K = 2$), $10/10$ & 52,78 & 428,0 ($d = 5$) & 255,1 ($d = 25$) & 4,83 \\
+    VRP ($K = 2$), $12/8$ & 52,78 & 428,0 ($d = 5$) & 255,2 ($d = 25$) & 4,84 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\nota{[Espaço reservado: figura da energia do estado fundamental contra o cutoff. Arquivo \texttt{energia\_vs\_cutoff.png}, gerado por \texttt{grafico\_energia\_cutoff.py} a partir de \texttt{energia\_cutoff.csv}: $E_0$ contra $d$ para o TSP e para o VRP com capacidades $10/10$ e $12/8$, com a linha de $z^\ast$ de cada versão. Se couber, a sobra relativa em escala log-log (\texttt{sobra\_relativa\_cutoff.png}) entra como painel (b).]}
+
+A sobra $E_0 - z^\ast$ decai aproximadamente como $d^{-s}$, com $s \approx 0{,}22$ no TSP e $0{,}39$ no VRP. Extrapolada, a sobra só cairia a 1\% de $z^\ast$ com cutoff da ordem de $10^5$ no VRP e acima de $10^{13}$ no TSP. A queda ocorre em degraus: no TSP, em $d = 15$ e $17$; no VRP, em 9, 13, 23 e 25. Isso sugere que cada degrau é o cutoff que resolve mais um nível da grade de posições, interpretação que não foi testada.
+
+As curvas do VRP com capacidades $10/10$ e $12/8$ quase coincidem (de 427,99 para 255,13 e de 427,96 para 255,20), enquanto a rota decodificada diverge entre elas (\autoref{sec:res_decod}). A energia não distingue o caso em que o fundamental acerta do caso em que erra.
+
+Esse resultado levou à decisão de comparar o fundamental com a força bruta pela rota decodificada, e não pela energia, critério adotado em etapas. De início, a igualdade $E_0 = z^\ast$ continuou como critério, como na codificação posicional: a energia do fundamental decresce com o cutoff e parecia convergir para o custo ótimo, de modo que bastaria um cutoff suficiente. Como a convergência se mostrou lenta e os cutoffs necessários excediam a memória disponível, levantou-se a hipótese de que a rota decodificada do fundamental fosse ótima mesmo sem a igualdade de energia, e o teste passou a ser feito sobre a rota (\autoref{sec:res_decod}). Quando a rota extraída não é ótima, como nos cutoffs baixos e no estado variacional (\autoref{sec:res_vqe}), resta saber se ela está próxima do ótimo, o que deu origem ao segundo grau do critério, a rota boa (\autoref{sec:met_criterio}).
+
+% ===========================================================================
+\section{Decodificação do estado fundamental e viés de perfil}\label{sec:res_decod}
+
+Com capacidades $10/10$, a solução mais provável do fundamental é a rota ótima nos 11 cutoffs, de 5 a 25, embora $E_0$ ainda valha $4{,}8\,z^\ast$ em $d = 25$. Com $12/8$, ela só é a ótima em $d = 11$, $23$ e $25$.
+
+Na instância $C = 5$, $K = 2$, o fundamental de cada cutoff foi decodificado sobre as configurações válidas: 168 com capacidades $10/10$ e 192 com $12/8$. A massa de probabilidade foi somada sobre os arranjos de posição e veículo de cada solução, e $\rho$ compara a da rota ótima com a do acaso (\autoref{fig:res_rho}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+        width=0.9\textwidth, height=7cm,
+        xlabel={cutoff $d$}, ylabel={$\rho$},
+        ymode=log, ymin=0.01, ymax=30000,
+        xmin=4, xmax=26, xtick={5,7,...,25},
+        legend pos=north west, legend style={font=\footnotesize}, legend cell align=left,
+        grid=major, grid style={gray!20}]
+      \addplot[thick, black, mark=*, mark options={fill=black}] coordinates {
+        (5,9.5) (7,15.0) (9,50.4) (11,92.4) (13,112.2) (15,220.6)
+        (17,438.6) (19,410.9) (21,529.6) (23,693.7) (25,782.0)};
+      \addlegendentry{$10/10$ (ótima em 11 de 11)}
+      \addplot[thick, gray, mark=o] coordinates {
+        (5,18.4) (7,15.8) (9,13.4) (11,175.8) (13,179.0) (15,46.1)
+        (17,64.5) (19,0.06) (21,0.02) (23,1371.5) (25,1245.6)};
+      \addlegendentry{$12/8$ (ótima em 3 de 11)}
+      \addplot[only marks, gray, mark=*, mark options={fill=gray}, forget plot] coordinates {
+        (11,175.8) (23,1371.5) (25,1245.6)};
+      \addplot[dashed, gray, forget plot] coordinates {(4,1) (26,1)};
+      \node[anchor=south west, font=\footnotesize, gray] at (axis cs:4.3,1) {acaso ($\rho = 1$)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Razão $\rho = P(\text{ótima no fundamental}) / P(\text{ótima ao acaso})$ contra o cutoff, na instância $C = 5$, $K = 2$, com capacidades $10/10$ e $12/8$ (escala logarítmica). Marcador cheio: a solução mais provável do fundamental é a ótima.}
+  \label{fig:res_rho}
+\end{figure}
+
+Com $10/10$, $\rho$ cresce quase monotonamente, de 9,5 para 782, com uma única queda em $d = 19$: o fundamental concentra cada vez mais a rota ótima. Com $12/8$, a solução mais provável alterna entre soluções de custo próximo: $(1,4)+(2,5,3)$, com 52,997 e as mesmas rotas da ótima com duas cidades trocadas; $(1,4,2)+(3,5)$, com 59,4 a 59,5; e $(1,2)+(4,5,3)$, com 60,35, que em $d = 19$ e $21$ leva $\rho$ abaixo de 1. No TSP, decodificado só até $d = 9$, a solução mais provável não é a ótima, com $\rho$ estável entre 3 e 7.
+
+\subsection{Viés de perfil com mais de um veículo}\label{sec:res_vies}
+
+Com $K \geq 2$ e $R \geq 3$, o fundamental pode favorecer o perfil de rotas mais equilibrado em vez da rota ótima, porque perfis diferentes pagam sobras de codificação diferentes. Essa diferença cai com o cutoff, e a rota ótima passa a vencer quando a diferença de custo entre as rotas candidatas supera a diferença de sobra.
+
+Para medir a sobra de cada perfil, tomou-se $C = 4$ e $K = 2$, em que as rotas válidas se dividem nos perfis $(1,3)$, com 48 configurações, e $(2,2)$, com 24. O avaliador fatorado (\autoref{sec:met_produto}) calculou a energia média de cada perfil, termo a termo, de $d = 8$ a $d = 64$, sem diagonalizar. O custo de distância e o termo de discretização quase não distinguem os perfis; a diferença vem do termo de lacuna ($\hat{H}_{\text{gap}}$, \autoref{subsec:form_mod_restricoes}), que responde por 30,98 das 35,06 unidades em $d = 8$. Ela decai aproximadamente como $d^{-0{,}65}$, de 35,06 em $d = 8$ para 8,92 em $d = 64$.
+
+\nota{[Espaço reservado: figura da diferença de sobra entre os perfis contra $d$ (\texttt{resultado\_f\_overhead.txt}), com as faixas de $\Delta z$ das seis sementes como referência.]}
+
+A \autoref{tab:res_vies} dá, para cada semente, o custo da rota que minimiza a energia de estado-produto (forma soma do termo de lacuna).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Custo da rota que minimiza a energia de estado-produto, por semente, em $C = 4$, $K = 2$.}
+  \label{tab:res_vies}
+  \begin{tabular}{ccccc}
+    \toprule
+    Semente & $z^\ast$ & Rota do mínimo, $d = 8$ a $48$ & Rota do mínimo, $d = 64$ & $\Delta z$ \\
+    \midrule
+    3  & 34 & 34 (ótima) & 34 (ótima) & 0 \\
+    42 & 41 & 52 & 41 (ótima) & 11 \\
+    4  & 71 & 85 & 71 (ótima) & 14 \\
+    2  & 37 & 44 & 44 & 7 \\
+    1  & 59 & 65 & 65 & 6 \\
+    5  & 59 & 61 & 61 & 2 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Como na Metodologia (\autoref{sec:met_instancias}), a semente serve apenas para construir a instância: ela fixa o valor inicial do gerador pseudoaleatório que produz os dados das cidades, de modo que cada linha da \autoref{tab:res_vies} corresponde a uma instância distinta com $C = 4$ e $K = 2$. Nas sementes em que as candidatas têm custos próximos ($\Delta z$ de 2 a 7), a diferença de sobra em $d = 64$ (8,92) ainda supera o ganho de custo, e o mínimo continua no perfil errado. Pelo decaimento observado, $\Delta z = 2$ exigiria cutoff da ordem de 670, enquanto $d = 64$ já corresponde a dimensão $1{,}7 \times 10^7$ em $C = 4$.
+
+O mecanismo do viés está no termo de lacuna: a diferença entre perfis é o resíduo de um cancelamento quase exato entre três peças grandes desse termo ($\Gamma_1$, $\Gamma_2$ e $\Gamma_3$). A flutuação das outras cidades, hipótese inicial, responde por cerca de 3\% da diferença em $d = 64$. Isso explica por que correções locais do termo não removeram o viés; a forma predecessor do termo de lacuna reduz a diferença em apenas 12\% em $d = 64$ (de 8,92 para 7,86).
+% PENDENTE: definir Gamma_1, Gamma_2, Gamma_3 e a forma predecessor (ver observações temporárias).
+
+O desvio com capacidades desiguais, visto na \autoref{sec:res_decod}, não é um caso do viés. Com critérios fixados antes de olhar os dados ($d = 5$, $7$, $9$ e $13$), o fundamental nunca sai do perfil $(2,3)$, que é o da ótima, nas duas versões de capacidade. Com $10/10$, só esse perfil é viável. Com $12/8$, o perfil $(1,4)$ também é viável, com melhor custo 53,72, mas carrega uma sobra de 105 a 125 unidades maior, vinda do termo de lacuna: o mesmo mecanismo do viés, aqui a favor do perfil da ótima. Os desvios com $12/8$ ocorrem, portanto, dentro do perfil da ótima, entre soluções de custo próximo; no extremo, a escolhida difere da ótima só pela ordem de duas cidades ($\Delta z = 0{,}22$).
+
+A origem desses desvios ainda não foi demonstrada, mas os dados indicam uma hipótese. Com $12/8$, o termo de capacidade pesa mais no perfil $(2,3)$, e a rota ótima usa o veículo de capacidade 8 quase no limite (carga 7), enquanto as concorrentes o aliviam (cargas 5 e 6). Isso sugere que a truncagem penaliza cargas próximas do limite do veículo menor; confirmá-lo exigiria a sobra do termo de capacidade por configuração.
+
+Para a afirmação central da tese, a consequência é uma condição: o fundamental codifica uma rota ótima quando o cutoff é suficiente para que a diferença de sobra entre perfis fique abaixo da diferença de custo entre as rotas candidatas. Com $K = 1$ há um só perfil, e o viés não existe.
+
+% ===========================================================================
+\section{O VQE na busca por boas rotas}\label{sec:res_vqe}
+
+Em 23 execuções, o estado final do VQE medido 1.024 vezes forneceu uma rota válida em todas, a rota ótima em 16 e uma rota até 5\% acima de $z^\ast$ em 20. Nas instâncias em que a amostragem ao acaso não basta, o VQE superou o acaso em 6 de 8 execuções.
+
+O teste usou instâncias de 3 a 6 cidades, com 1 e 2 veículos, cutoff de $C$ a $C + 2$, 2 camadas, 300 iterações, semente 42 e capacidades iguais. A melhor rota entre as 1.024 medições foi comparada com a lista completa de soluções da enumeração; uma rota é boa quando está entre as 5\% melhores dessa lista (\autoref{sec:met_criterio}). As linhas de base são o acaso, o estado inicial do circuito e o fundamental exato. A execução $C = 6$, $K = 2$, $d = 8$ foi interrompida e não entra.
+
+Considerada a melhor rota em 1.024 medições, o VQE forneceu rota válida em 23 de 23 execuções, a ótima em 16, uma rota até 5\% acima de $z^\ast$ em 20 e até 10\% em 22, e uma rota entre as 5\% melhores em 21. Os casos mais fracos foram $C = 5$, $K = 2$, $d = 5$ (13ª de 84 soluções, 15,3\% acima de $z^\ast$), $C = 6$, $K = 2$, $d = 6$ (37ª de 576, 5,6\%) e $C = 6$, $K = 1$, $d = 8$ (21ª de 720, 6,3\%, ainda entre as 5\% melhores).
+
+A comparação com o acaso separa o que o VQE aprende do que a amostragem já daria. Em $C = 3$, $C = 4$ e $C = 5$ com $K = 1$, 1.024 medições de um estado uniforme já encontram uma rota entre as 5\% melhores com probabilidade de 0,86 a 1,00, e o acerto não prova aprendizado. A comparação informativa está nas três instâncias maiores, e a \autoref{tab:res_vqe_acaso} dá, para elas, a probabilidade de a melhor rota em 1.024 medições estar entre as 5\% melhores.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Probabilidade de a melhor rota em 1.024 medições estar entre as 5\% melhores, nas três instâncias em que o acaso não basta.}
+  \label{tab:res_vqe_acaso}
+  \small
+  \begin{tabular}{lccccc}
+    \toprule
+    \shortstack{Instância\\(soluções viáveis)} & Acaso & \shortstack{VQE\\$d = C$} & \shortstack{VQE\\$d = C + 1$} & \shortstack{VQE\\$d = C + 2$} & \shortstack{Fundamental\\exato} \\
+    \midrule
+    $C = 6$, $K = 2$ (576) & 0,06 & 0,45 & 0,35 & \shortstack{não\\executada} & 0,57 a 0,79 \\
+    $C = 6$, $K = 1$ (720) & 0,55 & 0,80 & 0,51 & 0,91 & 0,99 \\
+    $C = 5$, $K = 2$ (84)  & 0,39 & 0,19 & 0,70 & 0,82 & 0,98 a 1,00 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+No caso mais difícil, com 6 cidades e 2 veículos, o VQE tem de 6 a 8 vezes a chance do acaso, e numa das execuções a melhor rota ficou 0,3\% acima de $z^\ast$. Nas outras duas instâncias, o VQE supera o acaso em dois dos três cutoffs, e o cutoff maior não melhora o resultado de forma consistente. O estado inicial fica praticamente igual ao acaso em todos os casos, de modo que o ganho, quando existe, vem do treino. Em $C = 5$, $K = 1$, $d = 6$, uma das instâncias em que o acaso já basta, o VQE (0,59) fica abaixo do acaso (0,86).
+
+O que o VQE aprende, sobretudo, é a validade. A probabilidade de uma medição dar uma configuração válida sobe de 1,2 a 5,3 vezes em relação ao acaso, com o maior ganho no VRP de 6 cidades. Em valor absoluto ela continua pequena: 0,6\% em $C = 6$, $K = 2$, ou cerca de 6 rotas válidas em 1.024 medições. Com 16 ou 64 medições, portanto, quase nunca aparece rota válida nas instâncias maiores.
+
+A rota mais provável do estado final, por outro lado, não é a melhor: só coincide com a ótima em $C = 3$ e $C = 4$, e nas demais fica de 5\% a 66\% acima de $z^\ast$. O desempenho do VQE vem da amostragem, que encontra boas rotas entre as válidas, e não da concentração da rota ótima.
+
+Há margem para melhorar. A energia final do VQE fica bem acima de $E_0$ (em $C = 6$, $K = 2$, 1.025 contra 880), e o fundamental exato alcança probabilidades de 0,57 a 1,00 nas mesmas instâncias. O Hamiltoniano permite, portanto, mais do que o VQE com 2 camadas alcança, o que motiva o teste da \autoref{sec:res_camadas}.
+
+Esses resultados têm uma ressalva: há uma única instância e uma única semente por combinação de cidades e veículos, e a variação entre execuções não é conhecida.
+
+\nota{TODO: apêndice com a tabela completa das 23 execuções.}
+% a partir do summary.csv.
+
+% ===========================================================================
+\section{Efeito do número de camadas}\label{sec:res_camadas}
+
+Mais camadas aproximam a energia do fundamental, mas a qualidade da rota não acompanha: a distância $E - E_0$ cai de 160 para 16 entre 1 e 5 camadas, enquanto a chance de obter uma rota boa oscila entre 0,21 e 0,99.
+
+O teste fixou a instância $C = 5$, $K = 2$, com semente 42, cutoff 7 e capacidades $10/10$, 300 iterações e taxa de aprendizado de $\tau_0 = 0{,}05$ a $\tau_f = 0{,}005$, e variou só o número de camadas, de 1 a 6. Nessa instância, $E_0 = 414{,}3$, $z^\ast = 52{,}78$ e há 84 soluções viáveis; a chance de a melhor rota em 1.024 medições estar entre as 5\% melhores é 0,39 ao acaso e 1,00 no fundamental. A execução com 2 camadas reproduziu exatamente a da \autoref{sec:res_vqe} (0,82 e $\rho = 3{,}47$), o que confirma que a simulação é determinística com a semente fixa. A \autoref{tab:res_camadas} reúne os resultados por número de camadas.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Resultados do VQE por número de camadas ($C = 5$, $K = 2$, $d = 7$, capacidades $10/10$). Entre parênteses, o gap $\varepsilon$ da melhor rota em relação a $z^\ast$.}
+  \label{tab:res_camadas}
+  \small
+  \begin{tabular}{cccccccc}
+    \toprule
+    $L$ & \shortstack{Parâ-\\metros} & \shortstack{$E$\\final} & $E - E_0$ & \shortstack{$P(\text{válida})$\\/acaso} & \shortstack{Melhor rota\\em 1.024} & \shortstack{$P$(5\%\\melhores)} & Tempo \\
+    \midrule
+    1 & 38  & 574,6 & 160,3 & 2,9 & ótima & 0,76 & 0,9 h \\
+    2 & 76  & 498,4 & 84,1  & 4,0 & 5ª (0,4\%) & 0,82 & 2,7 h \\
+    3 & 114 & 456,0 & 41,7  & 4,3 & 9ª (14,3\%) & 0,70 & 5,5 h \\
+    4 & 152 & 443,3 & 29,0  & 4,1 & ótima & 0,99 & 9,5 h \\
+    5 & 190 & 430,2 & 15,9  & 2,4 & ótima & 0,75 & 14,0 h \\
+    6 & 228 & 434,3 & 20,0  & 2,8 & 13ª (15,3\%) & 0,21 & 23,3 h \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Em nenhum número de camadas a solução mais provável do estado é a ótima. Na energia, até 5 camadas cada camada aproxima o estado do fundamental; com 6, a energia final é maior que com 5. Na rota, o melhor caso é $L = 4$, com 0,99 de chance de rota boa e a rota ótima com 8,6 vezes a chance do acaso, enquanto com $L = 6$ o VQE fica abaixo do acaso (0,21 contra 0,39).
+
+O número de iterações não é o limite: as execuções com 5 e 6 camadas convergiram, com variação de energia de 0,14 e 0,06 nas últimas 30 iterações. Com 6 camadas, a probabilidade da rota ótima caiu nas primeiras 30 iterações e não voltou: a execução ficou presa num mínimo local.
+
+Energia e rota também se desacoplam ao longo do treino. Com 5 camadas, a chance de ver a rota ótima em 1.024 medições teve pico de 0,90 na iteração 150 e caiu para 0,62 no fim, enquanto a energia seguiu caindo cerca de 9 unidades; $P(\text{válida})$ teve pico de 0,018 na iteração 60 e terminou em 0,012. No fim do treino, a energia cai por termos que não favorecem a rota.
+
+O limite do VQE envolve, portanto, a expressividade do circuito até cerca de 4 camadas e, acima disso, a otimização e o desacoplamento entre energia e rota, e não o número de iterações. Como há uma única semente, a oscilação entre 1 e 3 camadas pode ser variação de sorteio. Uma alternativa registrada, não adotada, é guardar a melhor rota válida vista nos pontos de controle, o que não exige conhecer $z^\ast$.
+
+% ===========================================================================
+\section{Recursos computacionais e limites}\label{sec:res_recursos}
+
+O que limita a simulação não é o número de qumodes, e sim a dimensão do espaço truncado, que cresce como o corte elevado ao número de modos. A contagem analítica está no \autoref{cap:formulacao} (\autoref{tab:form_comparacao_recursos}); aqui entram os limites alcançados na prática, no servidor descrito na Metodologia (\autoref{sec:met_implementacao}), com limite de 32~GB por tarefa. A \autoref{tab:res_dimensao} resume a dimensão de cada codificação, e a \autoref{tab:res_maiores}, os maiores casos tratados por método.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Qumodes, corte e dimensão do espaço truncado de cada codificação.}
+  \label{tab:res_dimensao}
+  \begin{tabular}{lccc}
+    \toprule
+    Codificação & Qumodes & Corte & Dimensão \\
+    \midrule
+    Mapeamento direto & $N^2$ & 2 ou 3 & $3^{N^2}$ com $d = 3$ \\
+    Posicional, TSP ($K = 1$) & $C$ & $C$ & $C^C$ \\
+    Posicional, VRP & $C$ & $CK$ & $(CK)^C$ \\
+    Modular & $C$ & $d$ livre & $d^C$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Maiores instâncias tratadas, por método.}
+  \label{tab:res_maiores}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xll}
+    \toprule
+    Método & Maior caso & Dimensão \\
+    \midrule
+    Primeira fase, mapeamento direto & \texttt{TODO} & \texttt{TODO} \\
+    Primeira fase, posicional (TSP e VRP) & \texttt{TODO} & \texttt{TODO} \\
+    Avaliador fatorado (estados-produto), modular & $C = 4$, $d = 64$ & $1{,}7 \times 10^7$ \\
+    Diagonalização exata, modular & $C = 5$, $d = 27$ (TSP) & $1{,}4 \times 10^7$ \\
+    VQE concluído & $C = 6$, $d = 7$ & 117.649 \\
+    VQE interrompido & $C = 6$, $d = 8$ & 262.144 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Na codificação modular, o corte deixa de estar preso ao produto $CK$, como ocorre na codificação posicional. A \autoref{sec:res_vqe} mostra que o VQE encontrou boas rotas mesmo com $d$ abaixo do número de espaços de rota por modo. As Seções \ref{sec:res_penalidades} a \ref{sec:res_decod} mostram, por outro lado, que a fidelidade do fundamental à rota ótima depende de $d$, de modo que a liberdade de escolha do corte tem custo em resolução.
