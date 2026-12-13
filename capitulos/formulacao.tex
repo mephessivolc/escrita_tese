@@ -384,7 +384,7 @@
             \left\lfloor \frac{\max_k Q_k}{\min_i q_i} \right\rfloor, \;
             C - K + 1 \right\} ,
         \end{equation}
-        \noindent em que a primeira parcela é trivial, a segunda decorre da capacidade dos veículos, pois nenhuma rota pode conter mais cidades do que a capacidade máxima comporta ao menor valor de demanda, e a terceira decorre de que os demais $K-1$ veículos obrigatórios devem atender ao menos uma cidade cada. Quando o uso dos veículos é opcional, omite-se a última parcela.
+        \noindent em que a primeira parcela é trivial, a segunda decorre da capacidade dos veículos, pois nenhuma rota pode conter mais cidades do que a capacidade máxima comporta ao menor valor de demanda, e a terceira decorre de que os demais $K-1$ veículos obrigatórios devem atender ao menos uma cidade cada. Quando o uso dos veículos é opcional, omite-se a última parcela. A cota resulta de contagem direta sobre as restrições do problema, estabelecida nesta tese, e não de resultado tomado da literatura.
 
         A cota tem consequência direta sobre o custo da representação, pois o número de espaços de rota por cidade é $KR$, e dele depende a resolução exigida das variáveis modulares.
 
@@ -556,6 +556,12 @@
         \end{equation}
         \noindent de sorte que $0 \leq \hat{H}_{\text{disc}} \leq 4C$. O termo anula-se em todo nó da grade e é positivo fora dela.
 
+        Sobre estados gaussianos, esse termo tem um piso por modo. Para um estado gaussiano do modo $i$ centrado num nó, com variâncias $\sigma_x^2$ e $\sigma_p^2$ das quadraturas, valem $\langle \cos(R\hat{\theta}_i) \rangle = e^{-\alpha}$ e $\langle \cos(K\hat{\varphi}_i) \rangle = e^{-\beta}$, com $\alpha = 2\pi^2 R^2 \sigma_x^2 / a^2$ e $\beta = 2\pi^2 K^2 \sigma_p^2 / b^2$. A relação de incerteza, $\sigma_x \sigma_p \geq \hbar/2$, e a condição $ab = 2\pi\hbar$ da \autoref{eq:form_mod_rede} dão $\alpha\beta \geq \pi^2 R^2 K^2 / 4$, de modo que
+        \begin{equation}\label{eq:form_mod_piso_gauss}
+            \big\langle 2 - \cos(R\hat{\theta}_i) - \cos(K\hat{\varphi}_i) \big\rangle = 2 - e^{-\alpha} - e^{-\beta} > 1 ,
+        \end{equation}
+        \noindent com ínfimo $1$ apenas no limite de compressão infinita, $\alpha \to 0$ com $\beta \to \infty$ ou o inverso. Afastar a média do nó ou correlacionar as quadraturas só aumenta esse valor. O piso independe de $R$ e de $K$, e apenas estados não gaussianos, como os estados de grade de energia finita, descem abaixo dele \cite{gottesman2000encoding}.
+
 
         Os zeros de $\hat{H}_{\text{disc}}$ correspondem a valores simultaneamente precisos dos observáveis modulares comutantes. Conforme observado na \autoref{subsec:form_mod_variaveis}, esses estados não são normalizáveis na descrição ideal de dimensão infinita. Um estado físico pode aproximar-se arbitrariamente da grade modular, mas essa aproximação exige dispersão crescente no espaço de fases ordinário e, por conseguinte, número médio de fótons crescente \cite{gottesman2000encoding}.
 
@@ -634,7 +640,7 @@
 
         A relação de Weyl da \autoref{eq:form_mod_weyl_rel} apoia-se na relação canônica de comutação, que não é preservada pelos operadores de posição e momento truncados. Em consequência, os operadores $\hat{W}_{x,i}$ e $\hat{W}_{p,i}$ representados em dimensão finita não comutam exatamente, e a violação concentra-se nos níveis de Fock mais altos, onde a truncagem atua. A codificação permanece fiel em um subespaço de baixa energia, cuja extensão cresce com $d$.
 
-        Daí decorrem duas exigências de implementação. A primeira é que os operadores de Weyl sejam construídos a partir dos elementos de matriz exatos do operador de deslocamento \cite{cahill1969ordered}, e não pela exponenciação de quadraturas previamente truncadas, procedimento que amplifica desnecessariamente a violação da comutação \cite{provaznik2022taming}. A segunda é que os produtos de operadores que atuam sobre um mesmo modo sejam simetrizados, de modo a preservar as propriedades asseguradas pela construção exata: a hermiticidade, por meio do anticomutador nos termos de custo, e adicionalmente a positividade semidefinida, por meio do anticomutador nos termos de custo, e adicionalmente a positividade semidefinida, por meio da forma de sanduíche nos termos de penalização \cite{horn2013matrix}. Em ambos os casos, as expressões simetrizadas convergem às da construção exata à medida que $d$ cresce.
+        Daí decorrem duas exigências de implementação. A primeira é que os operadores de Weyl sejam construídos a partir dos elementos de matriz exatos do operador de deslocamento \cite{cahill1969ordered}, e não pela exponenciação de quadraturas previamente truncadas, procedimento que amplifica desnecessariamente a violação da comutação \cite{provaznik2022taming}. A segunda é que os produtos de operadores que atuam sobre um mesmo modo sejam simetrizados, de modo a preservar as propriedades asseguradas pela construção exata: a hermiticidade, por meio do anticomutador nos termos de custo, e adicionalmente a positividade semidefinida, por meio da forma de sanduíche nos termos de penalização \cite{horn2013matrix}. Em ambos os casos, as expressões simetrizadas convergem às da construção exata à medida que $d$ cresce.
 
         A truncagem tem ainda um efeito sobre a regularização da \autoref{subsec:form_mod_regularizacao}. No espaço truncado, o número de fótons de cada modo é limitado por construção,
         \begin{equation}\label{eq:form_mod_corte}

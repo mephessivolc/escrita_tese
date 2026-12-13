@@ -1,0 +1,57 @@
+\chapter{Geração das instâncias}\label{ap:instancias}
+
+% Apêndice do \autoref{cap:metodologia}; incluir depois de \appendix (ou \apendices, conforme o modelo).
+
+Este apêndice descreve, em pseudocódigo, o procedimento do módulo \texttt{graphs.py} empregado nas duas fases para gerar as instâncias descritas na \autoref{sec:met_instancias}. O \autoref{alg:ap_instancia} constrói o grafo e as demandas, e o \autoref{alg:ap_capacidades} constrói as capacidades nas versões igual e desigual.
+
+\begin{algorithm}[htbp]
+  \caption{Geração de uma instância}
+  \label{alg:ap_instancia}
+  \begin{algorithmic}[1]
+    \Require número de cidades $C$, número de veículos $K$, semente $s$
+    \Ensure coordenadas dos vértices, matriz de custos $(c_{ij})$, demandas $(q_i)$
+    \State inicializar o gerador de números aleatórios com a semente $s$
+    \State $(x_0, y_0) \gets (0, 0)$ \Comment{depósito na origem}
+    \For{$i = 1, \dots, C$}
+      \State sortear $(x_i, y_i)$ com distribuição uniforme em $[-10, 10]^2$
+    \EndFor
+    \For{$i, j = 0, \dots, C$}
+      \State $c_{ij} \gets \sqrt{(x_i - x_j)^2 + (y_i - y_j)^2}$ \Comment{matriz simétrica, $c_{ii} = 0$}
+    \EndFor
+    \If{$K > 1$}
+      \For{$i = 1, \dots, C$}
+        \State sortear $q_i$ inteiro com distribuição uniforme em $\{1, \dots, 5\}$
+      \EndFor
+    \Else
+      \State $q_i \gets 0$ para todo $i$ \Comment{TSP}
+    \EndIf
+    \State \Return $(x_i, y_i)_{i=0}^{C}$, $(c_{ij})$, $(q_i)$
+  \end{algorithmic}
+\end{algorithm}
+
+Como as coordenadas são sorteadas antes das demandas, duas instâncias com a mesma semente e o mesmo $C$ compartilham o grafo e diferem apenas pelas demandas e pela frota.
+
+\begin{algorithm}[htbp]
+  \caption{Construção das capacidades}
+  \label{alg:ap_capacidades}
+  \begin{algorithmic}[1]
+    \Require demandas $(q_i)$, número de veículos $K \geq 2$, versão (igual ou desigual), folga $f = 1{,}2$
+    \Ensure capacidades $Q_1, \dots, Q_K$
+    \State $D \gets \sum_{i} q_i$
+    \If{versão igual}
+      \State $Q \gets \max\big(\max_i q_i,\ \lceil f D / K \rceil\big)$
+      \While{não existe partição das cidades em $K$ blocos não vazios com carga de cada bloco $\leq Q$}
+        \State $Q \gets Q + 1$
+      \EndWhile
+      \State $Q_k \gets Q$ para $k = 1, \dots, K$
+    \Else
+      \State sortear uma partição das cidades em $K$ blocos não vazios $B_1, \dots, B_K$ \Comment{partição de referência}
+      \For{$k = 1, \dots, K$}
+        \State $Q_k \gets \lceil f \sum_{i \in B_k} q_i \rceil$
+      \EndFor
+    \EndIf
+    \State \Return $Q_1, \dots, Q_K$
+  \end{algorithmic}
+\end{algorithm}
+
+A existência de partição na versão igual é verificada por enumeração das atribuições das cidades aos veículos, o que é viável nas instâncias tratadas ($C \leq 8$). A versão desigual admite, por construção, ao menos uma solução viável, a própria partição de referência. Em ambas, a enumeração exaustiva do \autoref{alg:met_enum} confirma a viabilidade antes de cada execução.
