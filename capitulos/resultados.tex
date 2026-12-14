@@ -230,12 +230,26 @@ A energia diminui com o cutoff, mas devagar: $E_0$ decresce estritamente nas tr�
 
 \begin{figure}[htbp]
   \centering
-  \espacofigura{\texttt{energia\_vs\_cutoff.png}, gerado por \texttt{grafico\_energia\_cutoff.py} a partir de \texttt{energia\_cutoff.csv}; se couber, \texttt{sobra\_relativa\_cutoff.png} (log-log) como painel (b)}
-  \caption{Energia do estado fundamental contra o cutoff, $C = 5$: TSP e VRP com capacidades $10/10$ e $12/8$, com a linha de $z^\ast$ de cada versão.}
+  \espacofigura{\texttt{energia\_vs\_cutoff.png}, gerado por \texttt{grafico\_energia\_cutoff.py} a partir de \texttt{energia\_cutoff.csv} (pasta \texttt{vqe\_cutoff})}
+  \caption{Energia do estado fundamental contra o cutoff, $C = 5$: TSP e VRP com capacidades $10/10$ e $12/8$, com a linha de $z^\ast$ de cada versão. A energia diminui a cada aumento do cutoff, mas continua várias vezes acima de $z^\ast$.}
   \label{fig:res_energia}
 \end{figure}
 
-A sobra $E_0 - z^\ast$ decai aproximadamente como $d^{-s}$, com $s \approx 0{,}22$ no TSP e $0{,}39$ no VRP. Extrapolada, a sobra só cairia a 1\% de $z^\ast$ com cutoff da ordem de $10^5$ no VRP e acima de $10^{13}$ no TSP. A queda ocorre em degraus: no TSP, em $d = 15$ e $17$; no VRP, em 9, 13, 23 e 25. Isso sugere que cada degrau é o cutoff que resolve mais um nível da grade de posições, interpretação que não foi testada.
+A sobra $E_0 - z^\ast$ decai aproximadamente como $d^{-s}$, com $s \approx 0{,}22$ no TSP e $0{,}39$ no VRP. Em escala log-log (\autoref{fig:res_sobra_rel}), a sobra relativa $(E_0 - z^\ast)/z^\ast$ cai mais depressa no VRP, de 7,11 para 3,84, que no TSP, de 7,26 para 5,26. Extrapolada, a sobra só cairia a 1\% de $z^\ast$ com cutoff da ordem de $10^5$ no VRP e acima de $10^{13}$ no TSP. A queda ocorre em degraus, visíveis na diferença de energia entre cutoffs consecutivos (\autoref{fig:res_incremento}): no TSP, em $d = 15$ e $17$; no VRP, em 9, 13, 23 e 25. Isso sugere que cada degrau é o cutoff que resolve mais um nível da grade de posições, interpretação que não foi testada.
+
+\begin{figure}[htbp]
+  \centering
+  \espacofigura{\texttt{sobra\_relativa\_cutoff.png}, gerado por \texttt{grafico\_energia\_cutoff.py} (escala log-log)}
+  \caption{Sobra relativa $(E_0 - z^\ast)/z^\ast$ contra o cutoff, em escala log-log, $C = 5$: TSP e VRP com capacidades $10/10$ e $12/8$.}
+  \label{fig:res_sobra_rel}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \espacofigura{\texttt{incremento\_cutoff.png}, gerado por \texttt{grafico\_energia\_cutoff.py}}
+  \caption{Queda de $E_0$ entre cutoffs ímpares consecutivos, $C = 5$: TSP e VRP com capacidades $10/10$ e $12/8$. Os picos marcam os degraus da curva de energia.}
+  \label{fig:res_incremento}
+\end{figure}
 
 As curvas do VRP com capacidades $10/10$ e $12/8$ quase coincidem (de 427,99 para 255,13 e de 427,96 para 255,20), enquanto a rota decodificada diverge entre elas (\autoref{sec:res_decod}). A energia não distingue o caso em que o fundamental acerta do caso em que erra.
 
@@ -362,7 +376,14 @@ O que o VQE aprende, sobretudo, é a validade. A probabilidade de uma medição 
 
 A rota mais provável do estado final, por outro lado, não é a melhor: só coincide com a ótima em $C = 3$ e $C = 4$, e nas demais fica de 5\% a 66\% acima de $z^\ast$. O desempenho do VQE vem da amostragem, que encontra boas rotas entre as válidas, e não da concentração da rota ótima.
 
-Há margem para melhorar. A energia final do VQE fica bem acima de $E_0$ (em $C = 6$, $K = 2$, 1.025 contra 880), e o fundamental exato alcança probabilidades de 0,57 a 1,00 nas mesmas instâncias. O Hamiltoniano permite, portanto, mais do que o VQE com 2 camadas alcança, o que motiva o teste da \autoref{sec:res_camadas}.
+Há margem para melhorar. A energia final do VQE fica bem acima de $E_0$ (em $C = 6$, $K = 2$, 1.025 contra 880), e o fundamental exato alcança probabilidades de 0,57 a 1,00 nas mesmas instâncias. A \autoref{fig:res_vqe_conv} mostra essa distância na instância mais difícil: a energia do VQE cai ao longo das 300 iterações, mas se estabiliza longe de $E_0$. O Hamiltoniano permite, portanto, mais do que o VQE com 2 camadas alcança, o que motiva o teste da \autoref{sec:res_camadas}.
+
+\begin{figure}[htbp]
+  \centering
+  \espacofigura{gráfico de convergência da execução $C = 6$, $K = 2$, $d = 6$ (pasta \texttt{vqe\_rota\_boa}), com $E_0$ e $z^\ast$ como linhas de referência}
+  \caption{Energia do VQE ao longo das iterações na instância $C = 6$, $K = 2$, $d = 6$ ($L = 2$), com a energia do fundamental $E_0$ e o custo ótimo $z^\ast$ como referência.}
+  \label{fig:res_vqe_conv}
+\end{figure}
 
 Esses resultados têm uma ressalva: há uma única instância e uma única semente por combinação de cidades e veículos, e a variação entre execuções não é conhecida. A \autoref{tab:ap_rotas_boas}, no \autoref{ap:rotas_boas}, traz as 23 execuções.
 
@@ -391,7 +412,34 @@ O teste fixou a instância $C = 5$, $K = 2$, com semente 42, cutoff 7 e capacida
   \end{tabular}
 \end{table}
 
-Em nenhum número de camadas a solução mais provável do estado é a ótima. Na energia, até 5 camadas cada camada aproxima o estado do fundamental; com 6, a energia final é maior que com 5. Na rota, o melhor caso é $L = 4$, com 0,99 de chance de rota boa e a rota ótima com 8,6 vezes a chance do acaso, enquanto com $L = 6$ o VQE fica abaixo do acaso (0,21 contra 0,39).
+Em nenhum número de camadas a solução mais provável do estado é a ótima. A \autoref{fig:res_camadas} põe lado a lado a distância ao fundamental e a chance de rota boa. Na energia, até 5 camadas cada camada aproxima o estado do fundamental; com 6, a energia final é maior que com 5. Na rota, o melhor caso é $L = 4$, com 0,99 de chance de rota boa e a rota ótima com 8,6 vezes a chance do acaso, enquanto com $L = 6$ o VQE fica abaixo do acaso (0,21 contra 0,39).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+        name=esq, width=0.47\textwidth, height=5.5cm,
+        xlabel={camadas $L$}, ylabel={$E - E_0$},
+        xmin=0.5, xmax=6.5, xtick={1,...,6}, ymin=0,
+        grid=major, grid style={gray!20}, title={(a) distância ao fundamental}, title style={font=\footnotesize}]
+      \addplot[thick, black, mark=*] coordinates {(1,160.3) (2,84.1) (3,41.7) (4,29.0) (5,15.9) (6,20.0)};
+    \end{axis}
+    \begin{axis}[
+        at={(esq.east)}, anchor=west, xshift=1.6cm,
+        width=0.47\textwidth, height=5.5cm,
+        xlabel={camadas $L$}, ylabel={$P$(5\% melhores)},
+        xmin=0.5, xmax=6.5, xtick={1,...,6}, ymin=0, ymax=1.05,
+        grid=major, grid style={gray!20}, title={(b) chance de rota boa}, title style={font=\footnotesize}]
+      \addplot[thick, black, mark=square*] coordinates {(1,0.76) (2,0.82) (3,0.70) (4,0.99) (5,0.75) (6,0.21)};
+      \addplot[dashed, gray] coordinates {(0.5,0.39) (6.5,0.39)};
+      \node[anchor=south west, font=\footnotesize, gray] at (axis cs:0.6,0.39) {acaso};
+      \addplot[dotted, gray] coordinates {(0.5,1.00) (6.5,1.00)};
+      \node[anchor=north west, font=\footnotesize, gray] at (axis cs:0.6,1.00) {fundamental};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{VQE por número de camadas ($C = 5$, $K = 2$, $d = 7$, capacidades $10/10$): (a) distância entre a energia final e a do fundamental; (b) probabilidade de a melhor rota em 1.024 medições estar entre as 5\% melhores, com o acaso e o fundamental como referência.}
+  \label{fig:res_camadas}
+\end{figure}
 
 O número de iterações não é o limite: as execuções com 5 e 6 camadas convergiram, com variação de energia de 0,14 e 0,06 nas últimas 30 iterações. Com 6 camadas, a probabilidade da rota ótima caiu nas primeiras 30 iterações e não voltou: a execução ficou presa num mínimo local.
 
@@ -450,7 +498,23 @@ Na codificação modular, o corte deixa de estar preso ao produto $CK$, como oco
 
 \begin{figure}[htbp]
   \centering
-  \espacofigura{\texttt{dimensoes.png} (pasta \texttt{fase1\_modelo2\_tsp\_fock}); corrigir antes a curva do mapeamento direto para $d^{C^2}$}
-  \caption{Dimensão do espaço truncado contra o número de cidades, por codificação.}
+  \begin{tikzpicture}
+    \begin{axis}[
+        width=0.9\textwidth, height=7cm,
+        xlabel={cidades $C$}, ylabel={dimensão do espaço truncado},
+        ymode=log, xmin=2.8, xmax=8.2, xtick={3,...,8}, ymin=10, ymax=1e32,
+        legend style={font=\footnotesize, at={(0.5,-0.2)}, anchor=north, legend columns=2}, legend cell align=left,
+        grid=major, grid style={gray!20}]
+      \addplot[thick, black, mark=*] coordinates {(3,19683) (4,4.3046721e7) (5,8.47288609443e11) (6,1.50094635297e17) (7,2.39299329231e23) (8,3.43368382029e30)};
+      \addlegendentry{mapeamento direto, $3^{C^2}$}
+      \addplot[thick, black, dashed, mark=square*] coordinates {(3,216) (4,4096) (5,1e5) (6,2985984) (7,105413504) (8,4294967296)};
+      \addlegendentry{posicional, VRP, $(2C)^C$}
+      \addplot[thick, gray, mark=square] coordinates {(3,27) (4,256) (5,3125) (6,46656) (7,823543) (8,16777216)};
+      \addlegendentry{posicional, TSP, $C^C$}
+      \addplot[thick, gray, dashed, mark=o] coordinates {(3,125) (4,1296) (5,16807) (6,262144) (7,4782969) (8,1e8)};
+      \addlegendentry{modular, $d^C$ com $d = C + 2$}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Dimensão do espaço truncado contra o número de cidades, por codificação (escala logarítmica). No mapeamento direto, corte $d = 3$; na codificação modular, o corte é livre, e a curva usa $d = C + 2$, o maior corte do teste do VQE.}
   \label{fig:res_dimensoes}
 \end{figure}
