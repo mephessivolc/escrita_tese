@@ -1,33 +1,95 @@
 \chapter{Resultados e Discussões}\label{cap:resultados}
 
-Na segunda fase, o estado fundamental do Hamiltoniano modular codifica a rota ótima quando o corte é grande o bastante para que a diferença de sobra de codificação entre perfis de rota fique abaixo da diferença de custo entre as rotas candidatas. A energia do fundamental, por outro lado, fica várias vezes acima de $z^\ast$ em todo corte simulável, e por isso a comparação com a força bruta é feita pela rota decodificada. O VQE não alcança o fundamental, mas fornece, por amostragem, rotas válidas e próximas do ótimo, e supera o acaso nas instâncias em que o acaso não basta.
+% Requer no preâmbulo: \usepackage{pgfplots} e \pgfplotsset{compat=1.18} (Figura de rho).
+% \nota{} já definido no preâmbulo da tese (texto em vermelho).
+% Figuras ainda não geradas aparecem como \espacofigura{...}: caixa com o nome do arquivo, legenda e rótulo,
+% para que as remissões já funcionem. Definição sugerida no preâmbulo:
+% \newcommand{\espacofigura}[1]{\fbox{\parbox{0.9\textwidth}{\centering\vspace{2cm}\nota{#1}\vspace{2cm}}}}
+
+Na primeira fase, as codificações por níveis de Fock reproduzem exatamente o custo ótimo ($E_0 = z^\ast$) em todas as instâncias simuladas, até 8 cidades no TSP e no VRP com dois veículos, enquanto o mapeamento direto só decodifica a rota ótima com 3 cidades e corte 6, limitado pela dimensão $d^{C^2}$; nas duas, o qumode funciona como um bit ou um qudit. Na segunda fase, o estado fundamental do Hamiltoniano modular codifica a rota ótima quando o corte é grande o bastante para que a diferença de sobra de codificação entre perfis de rota fique abaixo da diferença de custo entre as rotas candidatas. A energia do fundamental, por outro lado, fica várias vezes acima de $z^\ast$ em todo corte simulável, e por isso a comparação com a força bruta é feita pela rota decodificada. O VQE não alcança o fundamental, mas fornece, por amostragem, rotas válidas e próximas do ótimo, e supera o acaso nas instâncias em que o acaso não basta.
 
 O capítulo segue as duas fases do delineamento da Metodologia (\autoref{sec:met_delineamento}). A \autoref{sec:res_fase1} trata da primeira fase, que reúne as três modelagens anteriores ao Hamiltoniano modular, todas resolvidas apenas por solução exata: o mapeamento do QUBO em qumodes, que verifica se o TSP pode ser representado nesse formalismo; o TSP por níveis de Fock, com um qumode por cidade; e a extensão ao VRP pelo aumento do corte, com um bloco de níveis por veículo. As Seções~\ref{sec:res_penalidades} a~\ref{sec:res_recursos} tratam da segunda, dedicada ao Hamiltoniano modular, em que a posição na rota e o veículo de cada cidade são codificados nas duas quadraturas do mesmo qumode. Nela, o estado fundamental é obtido por diagonalização exata e comparado à enumeração das soluções, e o VQE é avaliado pelas rotas que fornece por amostragem. Cada seção apresenta o resultado, discute o que ele significa e, quando houve, registra a decisão de método que dele decorreu.
 
 % ===========================================================================
-\section{Primeira fase: codificações anteriores ao Hamiltoniano modular}\label{sec:res_fase1}
+\section{Mapeamento direto e codificação posicional}\label{sec:res_fase1}
 
-\nota{Seção em preparação. As simulações desta fase estão sendo refeitas com o código \texttt{secoes\_fock} (bloco \texttt{BLOCO\_FOCK} do \texttt{exp\_run.py}); os números entram quando os arquivos \texttt{tabela\_secao31.csv} e \texttt{tabela\_secao32.csv} estiverem prontos.}
+As três modelagens da primeira fase foram resolvidas por diagonalização exata em NumPy, em instâncias geradas com semente 42 pelo mesmo gerador da segunda fase (\autoref{sec:met_instancias}), de 3 a 8 cidades sempre que a dimensão do espaço truncado permitiu. Nas codificações por níveis de Fock, a energia do estado fundamental coincide com o custo ótimo da força bruta nos 12 casos simulados. No mapeamento direto, só a instância de 3 cidades com corte 6 decodifica a rota ótima, e a dimensão $d^{C^2}$ impede passar de 4 cidades.
 
 \subsection{Mapeamento direto}\label{sec:res_fase1_qubo}
 
-\nota{Previsto: tabela por caso $(N, d)$ com a dimensão $d^{N^2}$, $E_0$, $z^\ast$, a verificação $E_0 = z^\ast$, o número de configurações viáveis (que deve ser $N!$) e a separação entre $z^\ast$ e a menor energia inviável; efeito do termo cinético $\hat{p}^2/2m$ nos casos pequenos; figura do espectro. Sem o termo cinético, o fundamental deve coincidir com a rota ótima em todos os casos, porque o Hamiltoniano é diagonal e os pesos valem $U + 1$. O ponto a registrar é o alcance: a dimensão $3^{N^2}$ limita o mapeamento a $N = 3$ ou $4$, e o qumode funciona como um qubit (\autoref{sec:form_qubo}).}
+O mapeamento direto (\autoref{sec:form_qubo}) representa cada variável binária do QUBO \textit{one-hot} por um qumode, com $C^2$ modos, e usa o poço duplo em $\hat{x}$ para levar cada modo a um dos dois valores do bit. Nesta modelagem adotou-se $\hbar = 1$, como na \autoref{sec:form_qubo}; as demais simulações deste trabalho usam $\hbar = 2$, convenção discutida no início da \autoref{sec:form_fock}. Com corte $d$, a dimensão do espaço é $d^{C^2}$, e por isso só foram simulados $C = 3$, com $d = 3$ a $6$, e $C = 4$, com $d = 3$; a partir de $C = 5$ a dimensão passa de $5 \times 10^{7}$. A \autoref{tab:res_qubo} reúne os resultados.
 
-% TODO tabela: N, corte d, dimensão d^(N^2), E0, z*, E0 = z*, todos os fundamentais viáveis,
-%   número de configurações viáveis (N!), separação, conferência do operador (max_dif_abs).
-% TODO termo cinético: P(viável) e P(ótima) no fundamental, para os valores de m testados.
-% TODO figura: espectro_<caso>.png com os níveis mais baixos, z* e a menor energia inviável.
+\begin{table}[htbp]
+  \centering
+  \caption{Estado fundamental do mapeamento direto por corte. $P(\text{válida})$ e $P(\text{ótima})$ são as probabilidades de uma medição do fundamental dar uma configuração válida e a rota ótima.}
+  \label{tab:res_qubo}
+  \small
+  \begin{tabularx}{\textwidth}{cccccc>{\raggedright\arraybackslash}X}
+    \toprule
+    $C$ & $d$ & Dimensão & $E_0$ & $P(\text{válida})$ & $P(\text{ótima})$ & Configuração mais provável \\
+    \midrule
+    3 & 3 & $19\,683$ & 600,1 & 0,0003 & 0,0001 & todos os bits 0 (vácuo) \\
+    3 & 4 & $262\,144$ & 522,6 & 0,069 & 0,026 & vácuo \\
+    3 & 5 & $1\,953\,125$ & 515,4 & 0,004 & 0,002 & vácuo \\
+    3 & 6 & $10\,077\,696$ & 464,0 & 0,871 & 0,871 & rota ótima $(1,2,3)$ e a inversa, 0,435 cada \\
+    4 & 3 & $43\,046\,721$ & 1421,6 & $2 \times 10^{-6}$ & 0 & vácuo \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+A \autoref{fig:res_qubo_energia} mostra a energia do fundamental contra o corte em $C = 3$. Com corte 6, o fundamental se concentra nas duas rotas ótimas, com probabilidade 223 vezes a do acaso (0,0039). Abaixo desse corte, o valor esperado de $\hat{x}$ fica entre 0,3 e 0,4 em todos os modos: o modo não alcança os poços, e a configuração mais provável é o vácuo, em que todos os bits valem 0. A energia do fundamental fica longe de $z^\ast$, como esperado: em $d = 6$, 340 das 464 unidades vêm da energia de ponto zero do poço duplo nos 9 modos. Nesta modelagem, portanto, o critério é a rota decodificada, e não a igualdade $E_0 = z^\ast$.
+
+A probabilidade de configuração válida não cresce com o corte: cai de 0,069 em $d = 4$ para 0,004 em $d = 5$. Uma hipótese, ainda não verificada, é a paridade do corte. Com $d$ ímpar, o $\hat{x}$ truncado tem um autovalor exatamente nulo, que a decodificação pode ler como bit 0 e assim favorecer o vácuo; os dois cortes pares, 4 e 6, são justamente os melhores. Confirmá-la exigiria tratar $x = 0$ à parte na decodificação ou simular $d = 7$, com $4 \times 10^{7}$ estados, dimensão próxima do limite de $5 \times 10^{7}$ estados adotado nas simulações desta fase, e essa verificação fica registrada como trabalho futuro.
+
+O mapeamento direto mostra que o TSP pode ser escrito em qumodes, mas cada qumode faz o papel de um bit, e o custo dessa representação é a dimensão $d^{C^2}$. Esse impasse leva à codificação por níveis da \autoref{sec:res_fase1_fock}.
+
+\begin{figure}[htbp]
+  \centering
+  \espacofigura{\texttt{energia\_vs\_corte\_C3.png} (pasta \texttt{fase1\_modelo1\_poco\_duplo})}
+  \caption{Energia do estado fundamental do mapeamento direto contra o corte, $C = 3$.}
+  \label{fig:res_qubo_energia}
+\end{figure}
 
 \subsection{Codificação posicional}\label{sec:res_fase1_fock}
 
-\nota{Previsto: tabela do TSP ($K = 1$, $N = 3$ a $9$) e do VRP ($K = 2$, $N = 4$ a $8$) com o corte $CK$, a dimensão $(CK)^C$, $E_0$, $z^\ast$, a verificação $E_0 = z^\ast$, a degenerescência do fundamental, a contagem de configurações viáveis contra a força bruta, a separação e o tempo de execução. O fundamental deve ser exatamente a rota ótima em todos os casos (\autoref{prop:form_fock_corretude}). A redução de $N^2$ para $C$ modos permite chegar a 8 ou 9 vértices no TSP, contra 3 ou 4 no mapeamento direto. O impasse é que a exatidão vem justamente de o Hamiltoniano ser diagonal na base de Fock: o qumode funciona como um qudit de dimensão $CK$, e no VRP o corte cresce com o produto $CK$. Esse diagnóstico motiva a segunda fase.}
+Na codificação posicional (\autoref{sec:form_fock}), cada cidade tem um qumode, e o nível de Fock indica a posição da cidade na rota e, no VRP, também o veículo. O TSP usa corte $C$, com dimensão $C^C$; o VRP com dois veículos usa corte $2C$, com dimensão $(2C)^C$, e capacidades iguais construídas a partir da demanda total, pela mesma regra da segunda fase ($8/8$, $8/8$, $9/9$, $14/14$, $12/12$ e $16/16$ para $C = 3$ a $8$). Como o Hamiltoniano é diagonal na base de Fock, o fundamental foi obtido percorrendo todos os estados da base. A \autoref{tab:res_fock} resume os 12 casos.
 
-% TODO figuras: espectro_<caso>.png e rota_<caso>.png de um caso de cada problema; dimensão do espaço por codificação.
-% TODO instâncias: se vierem do gerador próprio do secoes_fock, e não do graphs.py, dizer que os números
-%   não se comparam diretamente aos da segunda fase.
+\begin{table}[htbp]
+  \centering
+  \caption{Codificação posicional no TSP ($K = 1$, corte $C$) e no VRP ($K = 2$, corte $2C$). Em todos os casos $E_0 = z^\ast$, e o número de configurações viáveis coincide com a contagem da força bruta.}
+  \label{tab:res_fock}
+  \small
+  \begin{tabular}{ccccccc}
+    \toprule
+    & \multicolumn{3}{c}{TSP} & \multicolumn{3}{c}{VRP} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    $C$ & Dimensão & Viáveis & Fundamentais & Dimensão & Viáveis & Fundamentais \\
+    \midrule
+    3 & 27 & 6 & 2 & 216 & 12 & 4 \\
+    4 & 256 & 24 & 2 & $4\,096$ & 36 & 4 \\
+    5 & $3\,125$ & 120 & 2 & $100\,000$ & 144 & 8 \\
+    6 & $46\,656$ & 720 & 2 & $2\,985\,984$ & $1\,296$ & 8 \\
+    7 & $823\,543$ & $5\,040$ & 2 & $1{,}1 \times 10^{8}$ & $9\,120$ & 8 \\
+    8 & $1{,}7 \times 10^{7}$ & $40\,320$ & 2 & $4{,}3 \times 10^{9}$ & $86\,688$ & 8 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+No TSP, o fundamental é sempre duplo: a rota ótima e a mesma rota no sentido inverso. No VRP, a degenerescência de 4 ou 8 vem dos dois rótulos de veículo e dos dois sentidos de cada rota com mais de uma cidade, e todos os fundamentais representam a mesma solução ótima. A montagem do Hamiltoniano termo a termo, pelas equações da \autoref{sec:form_fock}, coincide com a usada na varredura, com diferença da ordem de $10^{-13}$ nos casos pequenos.
+
+A separação entre o fundamental e a menor energia de uma configuração inviável é sempre positiva. No TSP, ela vale cerca de $2{,}1\,\lambda$, de 149 em $C = 3$ a 323 em $C = 8$, e nunca fica abaixo de $3{,}7\,z^\ast$. No VRP, vale cerca de $0{,}9\,\lambda$, entre $1{,}7\,z^\ast$ e $2{,}6\,z^\ast$, como mostra o espectro do maior caso, $C = 8$, na \autoref{fig:res_fock_espectro}. Entre as configurações viáveis, a energia é o próprio custo, de modo que o fundamental separa até soluções muito próximas: em $C = 5$, com dois veículos, a segunda melhor solução viável está só 0,6 acima do ótimo.
+
+A exatidão desta codificação vem justamente de o Hamiltoniano ser diagonal na base de Fock (\autoref{prop:form_fock_corretude}): o qumode funciona como um qudit de dimensão igual ao corte, e no VRP esse corte cresce com o produto $CK$. A redução de $C^2$ para $C$ modos permite chegar a 8 cidades, contra 4 no mapeamento direto, mas sem usar a quadratura contínua do modo. Esse diagnóstico motiva a segunda fase.
+
+\begin{figure}[htbp]
+  \centering
+  \espacofigura{\texttt{espectro\_C8\_K2.png} (pasta \texttt{fase1\_modelo3\_vrp\_fock}); afastar o rótulo de $z^\ast$ dos pontos antes de incluir}
+  \caption{Níveis mais baixos do espectro da codificação posicional no maior VRP ($C = 8$, $K = 2$), com o custo ótimo $z^\ast$ e a menor energia de uma configuração inviável.}
+  \label{fig:res_fock_espectro}
+\end{figure}
 
 % ===========================================================================
-\section{Penalidades e cutoff mínimo do estado fundamental}\label{sec:res_penalidades}
+\section{Penalidades, cutoff e energia do estado fundamental}\label{sec:res_penalidades}
 
 Com os pesos da regra (\autoref{sec:met_regra}), o estado fundamental decodifica a rota ótima a partir de um cutoff que depende da instância. Com $C = 4$ e $K = 2$, porém, a decodificação falha em 5 de 6 instâncias, e a falha vem da distância, não das penalidades.
 
@@ -47,6 +109,8 @@ O teste comparou, por diagonalização exata, três hipóteses para a falha do f
     \bottomrule
   \end{tabularx}
 \end{table}
+
+As três hipóteses decorrem da comparação entre o Hamiltoniano simulado e o ideal. Na grade modular ideal, sem truncagem, o mínimo corresponde à rota ótima (\autoref{sec:form_modular}); o que se simula difere dessa situação em três pontos, e cada hipótese isola um deles. O primeiro são os pesos das penalidades: pesos pequenos demais tornam uma violação mais barata que o ganho de custo que ela traz, e pesos grandes demais reduzem a influência do custo sobre o fundamental, efeito conhecido nas modelagens QUBO de problemas de permutação como o TSP \cite{lucas2014ising, glover2019quantum, ayodele2022penalty} (H1). O segundo é a representação em dimensão finita: o corte de Fock e o termo de número de fótons limitam a energia do estado, papel que o operador envelope cumpre nos estados GKP de energia finita \cite{royer2020stabilization}, e podem deslocar o mínimo (H2). O terceiro, que resta quando os dois primeiros são descartados, é a própria codificação: com corte finito, os estados que representam configurações válidas não são autoestados exatos dos operadores modulares, e a energia que sobra pode depender da configuração (H3).
 
 A primeira rodada usou $C = 4$, $K = 1$, semente 42 e $d = 5$, $6$, $8$ e $10$. Em cada ponto foram registradas a energia, a contribuição de cada termo, a rota decodificada e a população dos níveis mais altos de Fock. A segunda rodada estendeu a comparação às demais combinações de cidades e veículos, com os pesos da regra, exigindo que o acerto se confirmasse nos cutoffs seguintes. Duas verificações completaram o teste: cinco sementes adicionais em $C = 4$, com $K = 1$ e $2$ e $d = 5$, $8$, $12$ e $16$; e a comparação, termo a termo, da energia do fundamental entre uma instância em que a decodificação falha e outra em que acerta ($C = 4$, $K = 2$, sementes 42 e 3).
 
@@ -70,7 +134,7 @@ A primeira simulação com os pesos fixos em relação à regra foi tomada na in
 
 Com o peso fixo, a rota decodificada custa 37 em todos os cutoffs; com a regra, a ótima aparece em $d = 8$ e $d = 10$. O peso $\lambda_{\text{ph}}$ não altera o resultado: entre 0 e 0,005, $E_0$ muda só na quarta casa decimal (de 272,70 para 272,74 em $d = 5$), e a rota decodificada é a mesma em todos os cutoffs.
 
-A partir destas simulações foram definidos os pesos da regra, que acertam onde o peso fixo erra, e desligam o termo de fótons, que não muda nenhuma decodificação. Na representação truncada, o corte cumpre o papel de regularizador (\autoref{subsec:form_mod_truncagem}).
+A partir destas simulações foram definidos os pesos da regra, que acertam onde o peso fixo erra, e desligam o termo de fótons, que não muda nenhuma decodificação. Na representação truncada, o corte cumpre o papel de regularizador (\autoref{eq:form_mod_corte}).
 
 A simulação seguinte utilizou o critério que exige que a melhor rota válida do fundamental seja a ótima, com $P(\text{ótima} \mid \text{válida})$ de pelo menos o dobro do acaso, e que isso se mantenha nos cutoffs seguintes; a \autoref{tab:res_cutoff_minimo} dá esse cutoff mínimo para cada combinação de cidades e veículos.
 
@@ -141,14 +205,13 @@ Os termos de penalidade coincidem entre as duas instâncias em cada cutoff; a di
 
 Com o peso fixo $\lambda = 30$, a semente 42 recupera a rota ótima em $d = 16$ (custo 41, massa ótima 0,30), o que indica que a sobrecarga de codificação cresce com os pesos de penalidade. Esse efeito aparece em uma única instância, e o mesmo peso fixo falha em $C = 4$, $K = 1$, onde a regra acerta. Ele não indica que pesos menores sejam melhores, e sim uma troca: pesos altos protegem as restrições e oneram mais alguns perfis. Em cutoff finito, a regra garante as restrições, mas não que o fundamental favoreça a rota ótima; essa limitação é retomada na Conclusão.
 
-% ===========================================================================
-\section{Energia do estado fundamental contra o cutoff}\label{sec:res_energia}
+\subsection{Energia do estado fundamental}\label{sec:res_energia}
 
 Com cutoff simulável, a energia do estado fundamental fica entre 4,8 e 6,3 vezes o custo ótimo, e mesmo assim o fundamental pode codificar a rota ótima (\autoref{sec:res_decod}). A energia, portanto, não serve de critério de comparação com a força bruta.
 
 A energia do fundamental foi obtida por diagonalização exata, sem VQE, na instância $C = 5$ da Metodologia (\autoref{sec:met_instancias}), nas versões TSP ($K = 1$) e VRP ($K = 2$, capacidades $10/10$ e $12/8$), com cutoffs ímpares de 5 a 29. Os cutoffs 29 no TSP e 27 e 29 no VRP não couberam no limite de 32~GB por tarefa.
 
-A energia diminui com o cutoff, mas devagar: $E_0$ decresce estritamente nas três versões (correlação de Spearman igual a $-1$, resíduo de convergência da ordem de $10^{-7}$), e a \autoref{tab:res_energia} dá os valores no menor e no maior cutoff simulado.
+A energia diminui com o cutoff, mas devagar: $E_0$ decresce estritamente nas três versões (correlação de Spearman igual a $-1$, resíduo de convergência da ordem de $10^{-7}$), a \autoref{tab:res_energia} dá os valores no menor e no maior cutoff simulado, e a \autoref{fig:res_energia} mostra a curva completa.
 
 \begin{table}[htbp]
   \centering
@@ -165,7 +228,12 @@ A energia diminui com o cutoff, mas devagar: $E_0$ decresce estritamente nas tr�
   \end{tabular}
 \end{table}
 
-\nota{[Espaço reservado: figura da energia do estado fundamental contra o cutoff. Arquivo \texttt{energia\_vs\_cutoff.png}, gerado por \texttt{grafico\_energia\_cutoff.py} a partir de \texttt{energia\_cutoff.csv}: $E_0$ contra $d$ para o TSP e para o VRP com capacidades $10/10$ e $12/8$, com a linha de $z^\ast$ de cada versão. Se couber, a sobra relativa em escala log-log (\texttt{sobra\_relativa\_cutoff.png}) entra como painel (b).]}
+\begin{figure}[htbp]
+  \centering
+  \espacofigura{\texttt{energia\_vs\_cutoff.png}, gerado por \texttt{grafico\_energia\_cutoff.py} a partir de \texttt{energia\_cutoff.csv}; se couber, \texttt{sobra\_relativa\_cutoff.png} (log-log) como painel (b)}
+  \caption{Energia do estado fundamental contra o cutoff, $C = 5$: TSP e VRP com capacidades $10/10$ e $12/8$, com a linha de $z^\ast$ de cada versão.}
+  \label{fig:res_energia}
+\end{figure}
 
 A sobra $E_0 - z^\ast$ decai aproximadamente como $d^{-s}$, com $s \approx 0{,}22$ no TSP e $0{,}39$ no VRP. Extrapolada, a sobra só cairia a 1\% de $z^\ast$ com cutoff da ordem de $10^5$ no VRP e acima de $10^{13}$ no TSP. A queda ocorre em degraus: no TSP, em $d = 15$ e $17$; no VRP, em 9, 13, 23 e 25. Isso sugere que cada degrau é o cutoff que resolve mais um nível da grade de posições, interpretação que não foi testada.
 
@@ -176,9 +244,9 @@ Esse resultado levou à decisão de comparar o fundamental com a força bruta pe
 % ===========================================================================
 \section{Decodificação do estado fundamental e viés de perfil}\label{sec:res_decod}
 
-Com capacidades $10/10$, a solução mais provável do fundamental é a rota ótima nos 11 cutoffs, de 5 a 25, embora $E_0$ ainda valha $4{,}8\,z^\ast$ em $d = 25$. Com $12/8$, ela só é a ótima em $d = 11$, $23$ e $25$.
+Com capacidades $10/10$, a solução mais provável do fundamental é a rota ótima nos 11 cutoffs, de 5 a 25, embora $E_0$ ainda valha $4{,}8\,z^\ast$ em $d = 25$. Com $12/8$, ela só é a ótima em $d = 11$, $23$ e $25$. No TSP ($K = 1$), ela é a ótima a partir de $d = 13$ e em todos os cutoffs seguintes, até 27.
 
-Na instância $C = 5$, $K = 2$, o fundamental de cada cutoff foi decodificado sobre as configurações válidas: 168 com capacidades $10/10$ e 192 com $12/8$. A massa de probabilidade foi somada sobre os arranjos de posição e veículo de cada solução, e $\rho$ compara a da rota ótima com a do acaso (\autoref{fig:res_rho}).
+Na instância $C = 5$, $K = 2$, o fundamental de cada cutoff foi decodificado sobre as configurações válidas: 168 com capacidades $10/10$ e 192 com $12/8$. A massa de probabilidade foi somada sobre os arranjos de posição e veículo de cada solução, e $\rho$ compara a da rota ótima com a do acaso; a \autoref{fig:res_rho} mostra $\rho$ em cada cutoff.
 
 \begin{figure}[htbp]
   \centering
@@ -187,8 +255,8 @@ Na instância $C = 5$, $K = 2$, o fundamental de cada cutoff foi decodificado so
         width=0.9\textwidth, height=7cm,
         xlabel={cutoff $d$}, ylabel={$\rho$},
         ymode=log, ymin=0.01, ymax=30000,
-        xmin=4, xmax=26, xtick={5,7,...,25},
-        legend pos=north west, legend style={font=\footnotesize}, legend cell align=left,
+        xmin=4, xmax=28, xtick={5,7,...,27},
+        legend style={font=\footnotesize, at={(0.5,-0.22)}, anchor=north, legend columns=2}, legend cell align=left,
         grid=major, grid style={gray!20}]
       \addplot[thick, black, mark=*, mark options={fill=black}] coordinates {
         (5,9.5) (7,15.0) (9,50.4) (11,92.4) (13,112.2) (15,220.6)
@@ -200,25 +268,38 @@ Na instância $C = 5$, $K = 2$, o fundamental de cada cutoff foi decodificado so
       \addlegendentry{$12/8$ (ótima em 3 de 11)}
       \addplot[only marks, gray, mark=*, mark options={fill=gray}, forget plot] coordinates {
         (11,175.8) (23,1371.5) (25,1245.6)};
-      \addplot[dashed, gray, forget plot] coordinates {(4,1) (26,1)};
+      \addplot[thick, black, dashed, mark=square] coordinates {
+        (5,3.0) (7,6.8) (9,6.9) (11,7.5) (13,19.2) (15,13.1)
+        (17,12.9) (19,11.6) (21,11.2) (23,11.5) (25,17.0) (27,148.3)};
+      \addlegendentry{TSP (ótima a partir de $d = 13$)}
+      \addplot[only marks, black, mark=square*, forget plot] coordinates {
+        (13,19.2) (15,13.1) (17,12.9) (19,11.6) (21,11.2) (23,11.5) (25,17.0) (27,148.3)};
+      \addplot[dotted, gray, forget plot] coordinates {(4,1) (28,1)};
       \node[anchor=south west, font=\footnotesize, gray] at (axis cs:4.3,1) {acaso ($\rho = 1$)};
     \end{axis}
   \end{tikzpicture}
-  \caption{Razão $\rho = P(\text{ótima no fundamental}) / P(\text{ótima ao acaso})$ contra o cutoff, na instância $C = 5$, $K = 2$, com capacidades $10/10$ e $12/8$ (escala logarítmica). Marcador cheio: a solução mais provável do fundamental é a ótima.}
+  \caption{Razão $\rho = P(\text{ótima no fundamental}) / P(\text{ótima ao acaso})$ contra o cutoff, na instância $C = 5$: TSP ($K = 1$) e VRP ($K = 2$) com capacidades $10/10$ e $12/8$ (escala logarítmica). Marcador cheio: a solução mais provável do fundamental é a ótima.}
   \label{fig:res_rho}
 \end{figure}
 
-Com $10/10$, $\rho$ cresce quase monotonamente, de 9,5 para 782, com uma única queda em $d = 19$: o fundamental concentra cada vez mais a rota ótima. Com $12/8$, a solução mais provável alterna entre soluções de custo próximo: $(1,4)+(2,5,3)$, com 52,997 e as mesmas rotas da ótima com duas cidades trocadas; $(1,4,2)+(3,5)$, com 59,4 a 59,5; e $(1,2)+(4,5,3)$, com 60,35, que em $d = 19$ e $21$ leva $\rho$ abaixo de 1. No TSP, decodificado só até $d = 9$, a solução mais provável não é a ótima, com $\rho$ estável entre 3 e 7.
+Com $10/10$, $\rho$ cresce quase monotonamente, de 9,5 para 782, com uma única queda em $d = 19$: o fundamental concentra cada vez mais a rota ótima. Com $12/8$, a solução mais provável alterna entre soluções de custo próximo: $(1,4)+(2,5,3)$, com 52,997 e as mesmas rotas da ótima com duas cidades trocadas; $(1,4,2)+(3,5)$, com 59,4 a 59,5; e $(1,2)+(4,5,3)$, com 60,35, que em $d = 19$ e $21$ leva $\rho$ abaixo de 1.
+
+No TSP, decodificado nas 120 configurações válidas de $d = 5$ a $27$, a falha dos cortes baixos é de resolução e desaparece com o cutoff: a solução mais provável é a ótima a partir de $d = 13$, e $\rho$ passa de 3,0 em $d = 5$ para 19,2 em $d = 13$ e 148 em $d = 27$. Entre $d = 7$ e $11$, a mais provável é a rota $(1,4,3,5,2)$, 1,6\% acima do ótimo, que difere da ótima $(1,4,5,3,2)$ só pela troca das cidades 3 e 5, com massas praticamente empatadas; é o mesmo tipo de desvio visto com $12/8$. Nessa faixa o fundamental já favorece a ótima, com $P(\text{ótima} \mid \text{válida})$ cerca de 3,5 vezes a do acaso, sem que ela seja a mais provável, o que concilia este resultado com o cutoff mínimo $d = 6$ da \autoref{tab:res_cutoff_minimo}, obtido com o critério mais fraco da \autoref{sec:res_penalidades}. A virada em $d = 13$ vem antes dos maiores degraus de energia, entre $d = 13$ e $17$, e $\rho$ não acompanha esses degraus: a hipótese de resolução se confirma no resultado, sem que se identifique o degrau responsável. Em toda a faixa, o $\rho$ do TSP fica abaixo do VRP com $10/10$ (de 11 a 19 contra 112 a 782, entre $d = 13$ e $25$); com um veículo, as cinco posições ocupam uma só quadratura, sem a dimensão do veículo na outra. A probabilidade de configuração válida no fundamental do TSP é baixa, de 7\% em $d = 5$ a 22\% em $d = 27$, o que não altera $\rho$, medido contra o acaso.
 
 \subsection{Viés de perfil com mais de um veículo}\label{sec:res_vies}
 
-Com $K \geq 2$ e $R \geq 3$, o fundamental pode favorecer o perfil de rotas mais equilibrado em vez da rota ótima, porque perfis diferentes pagam sobras de codificação diferentes. Essa diferença cai com o cutoff, e a rota ótima passa a vencer quando a diferença de custo entre as rotas candidatas supera a diferença de sobra.
+Com $K \geq 2$ e $R \geq 3$, o fundamental pode favorecer o perfil de rotas mais equilibrado em vez da rota ótima, porque perfis diferentes pagam sobras de codificação diferentes. Essa diferença cai com o cutoff, e a rota ótima passa a vencer, de forma aproximada, quando a diferença de custo entre as rotas candidatas supera a diferença de sobra.
 
-Para medir a sobra de cada perfil, tomou-se $C = 4$ e $K = 2$, em que as rotas válidas se dividem nos perfis $(1,3)$, com 48 configurações, e $(2,2)$, com 24. O avaliador fatorado (\autoref{sec:met_produto}) calculou a energia média de cada perfil, termo a termo, de $d = 8$ a $d = 64$, sem diagonalizar. O custo de distância e o termo de discretização quase não distinguem os perfis; a diferença vem do termo de lacuna ($\hat{H}_{\text{gap}}$, \autoref{subsec:form_mod_restricoes}), que responde por 30,98 das 35,06 unidades em $d = 8$. Ela decai aproximadamente como $d^{-0{,}65}$, de 35,06 em $d = 8$ para 8,92 em $d = 64$.
+Para medir a sobra de cada perfil, tomou-se $C = 4$ e $K = 2$, em que as rotas válidas se dividem nos perfis $(1,3)$, com 48 configurações, e $(2,2)$, com 24. O avaliador fatorado (\autoref{sec:met_produto}) calculou a energia média de cada perfil, termo a termo, de $d = 8$ a $d = 64$, sem diagonalizar. O custo de distância e o termo de discretização quase não distinguem os perfis; a diferença vem do termo de lacuna ($\hat{H}_{\text{gap}}$, \autoref{subsec:form_mod_restricoes}), que responde por 30,98 das 35,06 unidades em $d = 8$. Ela decai aproximadamente como $d^{-0{,}65}$, de 35,06 em $d = 8$ para 8,92 em $d = 64$ (\autoref{fig:res_sobra}).
 
-\nota{[Espaço reservado: figura da diferença de sobra entre os perfis contra $d$ (\texttt{resultado\_f\_overhead.txt}), com as faixas de $\Delta z$ das seis sementes como referência.]}
+\begin{figure}[htbp]
+  \centering
+  \espacofigura{a partir de \texttt{resultado\_f\_overhead.txt}, $d = 8$ a $64$, com as faixas de $\Delta z$ das seis sementes}
+  \caption{Diferença de sobra de codificação entre os perfis $(1,3)$ e $(2,2)$ contra o cutoff ($C = 4$, $K = 2$), com as diferenças de custo $\Delta z$ das seis sementes como referência.}
+  \label{fig:res_sobra}
+\end{figure}
 
-A \autoref{tab:res_vies} dá, para cada semente, o custo da rota que minimiza a energia de estado-produto (forma soma do termo de lacuna).
+A \autoref{tab:res_vies} dá, para cada semente, o custo da rota que minimiza a energia de estado-produto (forma soma do termo de lacuna, \autoref{eq:form_mod_hgap}).
 
 \begin{table}[htbp]
   \centering
@@ -238,16 +319,15 @@ A \autoref{tab:res_vies} dá, para cada semente, o custo da rota que minimiza a 
   \end{tabular}
 \end{table}
 
-Como na Metodologia (\autoref{sec:met_instancias}), a semente serve apenas para construir a instância: ela fixa o valor inicial do gerador pseudoaleatório que produz os dados das cidades, de modo que cada linha da \autoref{tab:res_vies} corresponde a uma instância distinta com $C = 4$ e $K = 2$. Nas sementes em que as candidatas têm custos próximos ($\Delta z$ de 2 a 7), a diferença de sobra em $d = 64$ (8,92) ainda supera o ganho de custo, e o mínimo continua no perfil errado. Pelo decaimento observado, $\Delta z = 2$ exigiria cutoff da ordem de 670, enquanto $d = 64$ já corresponde a dimensão $1{,}7 \times 10^7$ em $C = 4$.
+Como na Metodologia (\autoref{sec:met_instancias}), a semente serve apenas para construir a instância: ela fixa o valor inicial do gerador pseudoaleatório que produz os dados das cidades, de modo que cada linha da \autoref{tab:res_vies} corresponde a uma instância distinta com $C = 4$ e $K = 2$. Nas sementes em que as candidatas têm custos próximos ($\Delta z$ de 2 a 7), a diferença de sobra em $d = 64$ (8,92) ainda supera o ganho de custo, e o mínimo continua no perfil errado. Pelo decaimento observado, $\Delta z = 2$ exigiria cutoff da ordem de 670, enquanto $d = 64$ já corresponde a dimensão $1{,}7 \times 10^7$ em $C = 4$. O critério é aproximado porque compara $\Delta z$ com a sobra média de cada perfil, e não com a sobra da rota concorrente: na semente 4, a diferença média já fica abaixo de $\Delta z = 14$ em $d = 48$ (11,62), mas a ótima só vence em $d = 64$.
 
-O mecanismo do viés está no termo de lacuna: a diferença entre perfis é o resíduo de um cancelamento quase exato entre três peças grandes desse termo ($\Gamma_1$, $\Gamma_2$ e $\Gamma_3$). A flutuação das outras cidades, hipótese inicial, responde por cerca de 3\% da diferença em $d = 64$. Isso explica por que correções locais do termo não removeram o viés; a forma predecessor do termo de lacuna reduz a diferença em apenas 12\% em $d = 64$ (de 8,92 para 7,86).
-% PENDENTE: definir Gamma_1, Gamma_2, Gamma_3 e a forma predecessor (ver observações temporárias).
+O mecanismo do viés está no termo de lacuna: a diferença entre perfis é o resíduo de um cancelamento quase exato entre três peças grandes desse termo ($\Gamma_1$, $\Gamma_2$ e $\Gamma_3$, \autoref{eq:met_gamma}). A flutuação das outras cidades, hipótese inicial, responde por cerca de 3\% da diferença em $d = 64$. Isso explica por que correções locais do termo não removeram o viés; a forma predecessor do termo de lacuna, definida logo após a \autoref{eq:form_mod_hgap}, reduz a diferença em apenas 12\% em $d = 64$ (de 8,92 para 7,86).
 
 O desvio com capacidades desiguais, visto na \autoref{sec:res_decod}, não é um caso do viés. Com critérios fixados antes de olhar os dados ($d = 5$, $7$, $9$ e $13$), o fundamental nunca sai do perfil $(2,3)$, que é o da ótima, nas duas versões de capacidade. Com $10/10$, só esse perfil é viável. Com $12/8$, o perfil $(1,4)$ também é viável, com melhor custo 53,72, mas carrega uma sobra de 105 a 125 unidades maior, vinda do termo de lacuna: o mesmo mecanismo do viés, aqui a favor do perfil da ótima. Os desvios com $12/8$ ocorrem, portanto, dentro do perfil da ótima, entre soluções de custo próximo; no extremo, a escolhida difere da ótima só pela ordem de duas cidades ($\Delta z = 0{,}22$).
 
 A origem desses desvios ainda não foi demonstrada, mas os dados indicam uma hipótese. Com $12/8$, o termo de capacidade pesa mais no perfil $(2,3)$, e a rota ótima usa o veículo de capacidade 8 quase no limite (carga 7), enquanto as concorrentes o aliviam (cargas 5 e 6). Isso sugere que a truncagem penaliza cargas próximas do limite do veículo menor; confirmá-lo exigiria a sobra do termo de capacidade por configuração.
 
-Para a afirmação central da tese, a consequência é uma condição: o fundamental codifica uma rota ótima quando o cutoff é suficiente para que a diferença de sobra entre perfis fique abaixo da diferença de custo entre as rotas candidatas. Com $K = 1$ há um só perfil, e o viés não existe.
+Para a afirmação central da tese, a consequência é uma condição: o fundamental codifica uma rota ótima, de forma aproximada, quando o cutoff é suficiente para que a diferença de sobra entre perfis fique abaixo da diferença de custo entre as rotas candidatas. Com $K = 1$ há um só perfil, e o viés não existe; a falha do TSP nos cortes baixos vem da resolução da grade e desaparece a partir de $d = 13$ (\autoref{sec:res_decod}).
 
 % ===========================================================================
 \section{O VQE na busca por boas rotas}\label{sec:res_vqe}
@@ -284,13 +364,9 @@ A rota mais provável do estado final, por outro lado, não é a melhor: só coi
 
 Há margem para melhorar. A energia final do VQE fica bem acima de $E_0$ (em $C = 6$, $K = 2$, 1.025 contra 880), e o fundamental exato alcança probabilidades de 0,57 a 1,00 nas mesmas instâncias. O Hamiltoniano permite, portanto, mais do que o VQE com 2 camadas alcança, o que motiva o teste da \autoref{sec:res_camadas}.
 
-Esses resultados têm uma ressalva: há uma única instância e uma única semente por combinação de cidades e veículos, e a variação entre execuções não é conhecida.
+Esses resultados têm uma ressalva: há uma única instância e uma única semente por combinação de cidades e veículos, e a variação entre execuções não é conhecida. A \autoref{tab:ap_rotas_boas}, no \autoref{ap:rotas_boas}, traz as 23 execuções.
 
-\nota{TODO: apêndice com a tabela completa das 23 execuções.}
-% a partir do summary.csv.
-
-% ===========================================================================
-\section{Efeito do número de camadas}\label{sec:res_camadas}
+\subsection{Efeito do número de camadas}\label{sec:res_camadas}
 
 Mais camadas aproximam a energia do fundamental, mas a qualidade da rota não acompanha: a distância $E - E_0$ cai de 160 para 16 entre 1 e 5 camadas, enquanto a chance de obter uma rota boa oscila entre 0,21 e 0,99.
 
@@ -298,19 +374,19 @@ O teste fixou a instância $C = 5$, $K = 2$, com semente 42, cutoff 7 e capacida
 
 \begin{table}[htbp]
   \centering
-  \caption{Resultados do VQE por número de camadas ($C = 5$, $K = 2$, $d = 7$, capacidades $10/10$). Entre parênteses, o gap $\varepsilon$ da melhor rota em relação a $z^\ast$.}
+  \caption{Resultados do VQE por número de camadas ($C = 5$, $K = 2$, $d = 7$, capacidades $10/10$). Entre parênteses, o desvio $\varepsilon$ da melhor rota em relação a $z^\ast$.}
   \label{tab:res_camadas}
   \small
-  \begin{tabular}{cccccccc}
+  \begin{tabular}{ccccccc}
     \toprule
-    $L$ & \shortstack{Parâ-\\metros} & \shortstack{$E$\\final} & $E - E_0$ & \shortstack{$P(\text{válida})$\\/acaso} & \shortstack{Melhor rota\\em 1.024} & \shortstack{$P$(5\%\\melhores)} & Tempo \\
+    $L$ & \shortstack{Parâ-\\metros} & \shortstack{$E$\\final} & $E - E_0$ & \shortstack{$P(\text{válida})$\\/acaso} & \shortstack{Melhor rota\\em 1.024} & \shortstack{$P$(5\%\\melhores)} \\
     \midrule
-    1 & 38  & 574,6 & 160,3 & 2,9 & ótima & 0,76 & 0,9 h \\
-    2 & 76  & 498,4 & 84,1  & 4,0 & 5ª (0,4\%) & 0,82 & 2,7 h \\
-    3 & 114 & 456,0 & 41,7  & 4,3 & 9ª (14,3\%) & 0,70 & 5,5 h \\
-    4 & 152 & 443,3 & 29,0  & 4,1 & ótima & 0,99 & 9,5 h \\
-    5 & 190 & 430,2 & 15,9  & 2,4 & ótima & 0,75 & 14,0 h \\
-    6 & 228 & 434,3 & 20,0  & 2,8 & 13ª (15,3\%) & 0,21 & 23,3 h \\
+    1 & 38  & 574,6 & 160,3 & 2,9 & ótima & 0,76 \\
+    2 & 76  & 498,4 & 84,1  & 4,0 & 5ª (0,4\%) & 0,82 \\
+    3 & 114 & 456,0 & 41,7  & 4,3 & 9ª (14,3\%) & 0,70 \\
+    4 & 152 & 443,3 & 29,0  & 4,1 & ótima & 0,99 \\
+    5 & 190 & 430,2 & 15,9  & 2,4 & ótima & 0,75 \\
+    6 & 228 & 434,3 & 20,0  & 2,8 & 13ª (15,3\%) & 0,21 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -319,14 +395,21 @@ Em nenhum número de camadas a solução mais provável do estado é a ótima. N
 
 O número de iterações não é o limite: as execuções com 5 e 6 camadas convergiram, com variação de energia de 0,14 e 0,06 nas últimas 30 iterações. Com 6 camadas, a probabilidade da rota ótima caiu nas primeiras 30 iterações e não voltou: a execução ficou presa num mínimo local.
 
-Energia e rota também se desacoplam ao longo do treino. Com 5 camadas, a chance de ver a rota ótima em 1.024 medições teve pico de 0,90 na iteração 150 e caiu para 0,62 no fim, enquanto a energia seguiu caindo cerca de 9 unidades; $P(\text{válida})$ teve pico de 0,018 na iteração 60 e terminou em 0,012. No fim do treino, a energia cai por termos que não favorecem a rota.
+Energia e rota também se desacoplam ao longo do treino (\autoref{fig:res_treino}). Com 5 camadas, a chance de ver a rota ótima em 1.024 medições teve pico de 0,90 na iteração 150 e caiu para 0,62 no fim, enquanto a energia seguiu caindo cerca de 9 unidades; $P(\text{válida})$ teve pico de 0,018 na iteração 60 e terminou em 0,012. No fim do treino, a energia cai por termos que não favorecem a rota.
+
+\begin{figure}[htbp]
+  \centering
+  \espacofigura{a partir dos pontos de controle do JSON de \texttt{vqe\_camadas}, $L = 5$}
+  \caption{Evolução do treino do VQE com $L = 5$: energia e probabilidade de ver a rota ótima em 1.024 medições ao longo das iterações ($C = 5$, $K = 2$, $d = 7$).}
+  \label{fig:res_treino}
+\end{figure}
 
 O limite do VQE envolve, portanto, a expressividade do circuito até cerca de 4 camadas e, acima disso, a otimização e o desacoplamento entre energia e rota, e não o número de iterações. Como há uma única semente, a oscilação entre 1 e 3 camadas pode ser variação de sorteio. Uma alternativa registrada, não adotada, é guardar a melhor rota válida vista nos pontos de controle, o que não exige conhecer $z^\ast$.
 
 % ===========================================================================
 \section{Recursos computacionais e limites}\label{sec:res_recursos}
 
-O que limita a simulação não é o número de qumodes, e sim a dimensão do espaço truncado, que cresce como o corte elevado ao número de modos. A contagem analítica está no \autoref{cap:formulacao} (\autoref{tab:form_comparacao_recursos}); aqui entram os limites alcançados na prática, no servidor descrito na Metodologia (\autoref{sec:met_implementacao}), com limite de 32~GB por tarefa. A \autoref{tab:res_dimensao} resume a dimensão de cada codificação, e a \autoref{tab:res_maiores}, os maiores casos tratados por método.
+O que limita a simulação não é o número de qumodes, e sim a dimensão do espaço truncado, que cresce como o corte elevado ao número de modos. A contagem analítica está no \autoref{cap:formulacao} (\autoref{tab:form_comparacao_recursos}); aqui entram os limites alcançados na prática, no servidor descrito na Metodologia (\autoref{sec:met_implementacao}), com limite de 32~GB por tarefa. A \autoref{tab:res_dimensao} resume a dimensão de cada codificação, e a \autoref{tab:res_maiores}, os maiores casos tratados por método. A \autoref{fig:res_dimensoes} mostra como a dimensão cresce com o número de cidades em cada codificação.
 
 \begin{table}[htbp]
   \centering
@@ -336,7 +419,7 @@ O que limita a simulação não é o número de qumodes, e sim a dimensão do es
     \toprule
     Codificação & Qumodes & Corte & Dimensão \\
     \midrule
-    Mapeamento direto & $N^2$ & 2 ou 3 & $3^{N^2}$ com $d = 3$ \\
+    Mapeamento direto & $C^2$ & 3 a 6 & $d^{C^2}$ \\
     Posicional, TSP ($K = 1$) & $C$ & $C$ & $C^C$ \\
     Posicional, VRP & $C$ & $CK$ & $(CK)^C$ \\
     Modular & $C$ & $d$ livre & $d^C$ \\
@@ -348,12 +431,13 @@ O que limita a simulação não é o número de qumodes, e sim a dimensão do es
   \centering
   \caption{Maiores instâncias tratadas, por método.}
   \label{tab:res_maiores}
-  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xll}
+  \small
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.2cm}}
     \toprule
     Método & Maior caso & Dimensão \\
     \midrule
-    Primeira fase, mapeamento direto & \texttt{TODO} & \texttt{TODO} \\
-    Primeira fase, posicional (TSP e VRP) & \texttt{TODO} & \texttt{TODO} \\
+    Primeira fase, mapeamento direto & $C = 4$, $d = 3$ (rota ótima só em $C = 3$, $d = 6$) & $4{,}3 \times 10^{7}$ \\
+    Primeira fase, posicional & $C = 8$ (TSP); $C = 8$, $K = 2$ (VRP) & $1{,}7 \times 10^{7}$; $4{,}3 \times 10^{9}$ \\
     Avaliador fatorado (estados-produto), modular & $C = 4$, $d = 64$ & $1{,}7 \times 10^7$ \\
     Diagonalização exata, modular & $C = 5$, $d = 27$ (TSP) & $1{,}4 \times 10^7$ \\
     VQE concluído & $C = 6$, $d = 7$ & 117.649 \\
@@ -362,4 +446,11 @@ O que limita a simulação não é o número de qumodes, e sim a dimensão do es
   \end{tabularx}
 \end{table}
 
-Na codificação modular, o corte deixa de estar preso ao produto $CK$, como ocorre na codificação posicional. A \autoref{sec:res_vqe} mostra que o VQE encontrou boas rotas mesmo com $d$ abaixo do número de espaços de rota por modo. As Seções \ref{sec:res_penalidades} a \ref{sec:res_decod} mostram, por outro lado, que a fidelidade do fundamental à rota ótima depende de $d$, de modo que a liberdade de escolha do corte tem custo em resolução.
+Na codificação modular, o corte deixa de estar preso ao produto $CK$, como ocorre na codificação posicional. A \autoref{sec:res_vqe} mostra que o VQE encontrou boas rotas mesmo com $d$ abaixo do número de espaços de rota por modo. As Seções~\ref{sec:res_penalidades} e~\ref{sec:res_decod} mostram, por outro lado, que a fidelidade do fundamental à rota ótima depende de $d$, de modo que a liberdade de escolha do corte tem custo em resolução.
+
+\begin{figure}[htbp]
+  \centering
+  \espacofigura{\texttt{dimensoes.png} (pasta \texttt{fase1\_modelo2\_tsp\_fock}); corrigir antes a curva do mapeamento direto para $d^{C^2}$}
+  \caption{Dimensão do espaço truncado contra o número de cidades, por codificação.}
+  \label{fig:res_dimensoes}
+\end{figure}
