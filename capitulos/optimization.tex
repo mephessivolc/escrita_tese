@@ -3,14 +3,14 @@
 
 Este capítulo apresenta os principais modelos e algoritmos empregados na resolução de problemas de roteamento de veículos, organizados em duas grandes categorias. Na \autoref{sec:classical_approaches}, discutem-se as abordagens clássicas, que compreendem tanto métodos exatos, capazes de garantir a otimalidade da solução, quanto metaheurísticas, que buscam soluções de boa qualidade em tempo computacional viável.
 
-Essa revisão estabelece o estado da arte convencional e serve de referência comparativa para as abordagens desenvolvidas neste trabalho. Em seguida, na \autoref{sec:quantum_approach}, introduzem-se as abordagens quânticas de otimização, com ênfase nos algoritmos variacionais VQE e QAOA e no recozimento quântico, cada um apresentado em sua formulação original e, no caso do VQE e do recozimento, também em sua extensão ao paradigma de variáveis contínuas.
+Essa revisão estabelece o estado da arte convencional e serve de referência comparativa para as abordagens desenvolvidas neste trabalho. Em seguida, na \autoref{sec:quantum_approach}, introduzem-se as abordagens quânticas de otimização, com ênfase nos algoritmos variacionais VQE e QAOA e no recozimento quântico, cada um apresentado em sua versão original e, no caso do VQE e do recozimento, também em sua extensão ao paradigma de variáveis contínuas.
 
-A exposição conjunta dessas duas perspectivas tem como propósito evidenciar as limitações inerentes aos métodos clássicos diante do crescimento combinatório do espaço de soluções, motivando o desenvolvimento de abordagens quânticas alternativas, e fornecer a base teórica necessária para a metodologia apresentada no \autoref{cap:metodologia}.
+A exposição conjunta dessas duas perspectivas tem como propósito mostrar como o crescimento combinatório do espaço de soluções afeta os métodos clássicos, o que motiva explorar outra representação do problema por meio de abordagens quânticas, e fornecer a base teórica necessária para a metodologia e os resultados apresentados nos Capítulos~\ref{cap:metodologia} e~\ref{cap:resultados}.
 
 % ===========================================================================
 \section{Abordagens Clássicas}\label{sec:classical_approaches}
 
-As abordagens clássicas para o VRP e o TSP podem ser organizadas em duas categorias principais: métodos exatos, que garantem a otimalidade da solução encontrada, e métodos aproximados, que buscam soluções de boa qualidade em tempo computacional viável. Entre os métodos exatos, destaca-se a enumeração exaustiva (força bruta). Em seguida, apresenta-se o algoritmo guloso, heurística construtiva de baixo custo. Entre os métodos aproximados, são discutidas quatro metaheurísticas amplamente utilizadas na literatura: busca tabu, algoritmo genético, simulated annealing e colônia de formigas.
+As abordagens clássicas para o VRP e o TSP podem ser organizadas em duas categorias principais: métodos exatos, que garantem a otimalidade da solução encontrada, e métodos aproximados, que buscam soluções de boa qualidade em tempo computacional viável. Entre os métodos exatos, destaca-se a enumeração exaustiva (força bruta). Entre os métodos aproximados, apresentam-se o algoritmo guloso, heurística construtiva de baixo custo, e quatro metaheurísticas amplamente utilizadas na literatura: busca tabu, algoritmo genético, \textit{simulated annealing} e colônia de formigas.
 
 O algoritmo de força bruta, ou enumeração exaustiva, é o método exato mais direto para problemas combinatórios: gera todas as soluções admissíveis, avalia a função objetivo em cada uma delas e retém a de menor custo \cite{cormen2022introduction}. Por examinar o espaço de soluções por inteiro, garante a otimalidade global sem depender de critério heurístico nem de parâmetros de ajuste, ao contrário das abordagens apresentadas a seguir.
 
@@ -22,23 +22,23 @@ De forma geral, seja $S$ o conjunto finito de soluções viáveis e $z(s)$ o cus
 
 No TSP, cada solução corresponde a uma permutação $\pi$ das $C$ cidades, com partida e retorno ao depósito, indexado por $0$ \cite{applegate2011traveling}. O custo da rota é
 \begin{equation}\label{eq:opt_custo_tsp}
-    z(\pi) = c_{0\pi(1)} + \sum_{t=1}^{C-1} c_{\pi(t)\pi(t+1)} + c_{\pi(C)0},
+    z(\pi) = c_{0\pi(1)} + \sum_{r=1}^{C-1} c_{\pi(r)\pi(r+1)} + c_{\pi(C)0},
 \end{equation}
 \noindent em que $c_{ij}$ é a distância entre as cidades $i$ e $j$. Com o depósito fixo como ponto de partida, há $C!$ ordens de visita, e metade delas quando as distâncias são simétricas, pois cada percurso tem o mesmo custo que o seu inverso. No VRP, a enumeração precisa ainda distribuir os clientes entre os $K$ veículos e ordenar cada rota, descartando as distribuições que violam a capacidade $Q_k$ de algum veículo \cite{toth2014vehicle}; o número de soluções cresce, portanto, ainda mais rapidamente que no TSP.
 
 Esse crescimento fatorial torna a força bruta impraticável já para instâncias de tamanho moderado. Nas instâncias pequenas, entretanto, ela fornece o custo ótimo $z^\ast$ de forma exata, e é por isso que este trabalho a adota como referência de comparação para as abordagens quânticas, conforme o \autoref{cap:metodologia}.
 
-O Algoritmo Guloso (\textit{Greedy Algorithm}) é uma estratégia heurística baseada na construção incremental de uma solução \cite{cormen2022introduction}. Em cada etapa, o algoritmo escolhe a alternativa localmente mais vantajosa segundo algum critério de custo previamente definido \cite{rosenkrantz1977analysis}. Diferentemente dos métodos exatos, como o algoritmo de força bruta, o algoritmo guloso não explora sistematicamente todo o espaço de soluções e, portanto, não fornece garantia de otimalidade global \cite{johnson1990traveling}. Ainda assim, sua simplicidade e baixo custo computacional tornam essa abordagem útil para gerar soluções iniciais em problemas combinatórios, incluindo o TSP e o VRP \cite{bentley1992fast}, posicionando-se como uma alternativa intermediária entre métodos exatos e metaheurísticas mais sofisticadas.
+O Algoritmo Guloso (\textit{Greedy Algorithm}) é uma estratégia heurística baseada na construção incremental de uma solução \cite{cormen2022introduction}. Em cada etapa, o algoritmo escolhe a alternativa localmente mais vantajosa segundo algum critério de custo previamente definido \cite{rosenkrantz1977analysis}. Diferentemente dos métodos exatos, como o algoritmo de força bruta, o algoritmo guloso não explora sistematicamente todo o espaço de soluções e, portanto, não fornece garantia de otimalidade global \cite{johnson1990traveling}. Ainda assim, sua simplicidade e baixo custo computacional tornam essa abordagem útil para gerar soluções iniciais em problemas combinatórios, incluindo o TSP e o VRP \cite{bentley1992fast}, posicionando-se, entre os métodos aproximados, como alternativa de menor custo às metaheurísticas.
 
-De forma geral, no algoritmo guloso, considere um conjunto de soluções parciais $S_t$ no instante $t$ e um conjunto de decisões admissíveis $A(S_t)$ que podem ser tomadas a partir da solução parcial atual \cite{korte2008combinatorial}. Uma regra gulosa seleciona a próxima decisão $a_t$ segundo
+De forma geral, no algoritmo guloso, considere a solução parcial $S_\ell$ na etapa $\ell$, isto é, o conjunto das decisões já tomadas, e um conjunto de decisões admissíveis $A(S_\ell)$ que podem ser tomadas a partir da solução parcial atual \cite{korte2008combinatorial}. Uma regra gulosa seleciona a próxima decisão $a_\ell$ segundo
 \begin{equation*}
-    a_t = \arg\min_{a \in A(S_t)} g(a, S_t),
+    a_\ell = \arg\min_{a \in A(S_\ell)} g(a, S_\ell),
 \end{equation*}
-\noindent em que $g(a, S_t)$ \cite{pearl1983heuristics} é uma função de avaliação local. Após a escolha de $a_t$, a solução parcial é atualizada, isto é, $S_{t+1} = S_t \cup \{a_t\}$. Esse procedimento é repetido até que uma solução completa seja obtida. A característica central do algoritmo guloso é que decisões tomadas anteriormente não são reconsideradas, o que reduz o custo computacional, mas pode levar a soluções subótimas \cite{hillier2005introduction, vazirani2001approximation}.
+\noindent em que $g(a, S_\ell)$ \cite{pearl1983heuristics} é uma função de avaliação local. Após a escolha de $a_\ell$, a solução parcial é atualizada, isto é, $S_{\ell+1} = S_\ell \cup \{a_\ell\}$. Esse procedimento é repetido até que uma solução completa seja obtida. A característica central do algoritmo guloso é que decisões tomadas anteriormente não são reconsideradas, o que reduz o custo computacional, mas pode levar a soluções subótimas \cite{hillier2005introduction, vazirani2001approximation}.
 
-No TSP, uma estratégia gulosa clássica é a heurística do vizinho mais próximo \cite{rosenkrantz1977analysis}. A partir de uma cidade inicial, escolhe-se repetidamente a cidade ainda não visitada mais próxima da cidade atual \cite{applegate2011traveling}. Se $V_t$ representa o conjunto de cidades ainda não visitadas e $i$ é a cidade atual, a próxima cidade $j^\ast$ é escolhida por
+No TSP, uma estratégia gulosa clássica é a heurística do vizinho mais próximo \cite{rosenkrantz1977analysis}. A partir de uma cidade inicial, escolhe-se repetidamente a cidade ainda não visitada mais próxima da cidade atual \cite{applegate2011traveling}. Se $V_\ell$ representa o conjunto de cidades ainda não visitadas e $i$ é a cidade atual, a próxima cidade $j^\ast$ é escolhida por
 \begin{equation*}
-    j^\ast = \arg\min_{j \in V_t} c_{ij},
+    j^\ast = \arg\min_{j \in V_\ell} c_{ij},
 \end{equation*}
 \noindent em que $c_{ij}$ representa o custo ou distância entre as cidades $i$ e $j$ \cite{bentley1992fast}. Após visitar todas as cidades, o percurso é fechado retornando à cidade inicial. Embora essa regra seja simples, ela pode produzir rotas ruins quando escolhas locais impedem combinações globalmente melhores.
 
@@ -54,23 +54,23 @@ A busca tabu \cite{glover1989tabu, glover1990tabu} explora uma vizinhança de so
 
 Os algoritmos genéticos \cite{holland1992adaptation, goldberg1989genetic} mantêm uma população de soluções que evolui por meio de operadores de seleção, cruzamento e mutação. Sua capacidade de explorar simultaneamente múltiplas regiões do espaço de busca reduz o risco de convergência prematura, mas o desempenho depende fortemente da codificação das soluções e do equilíbrio entre exploração global e refinamento local, tornando necessária a combinação com heurísticas de busca local para obter resultados competitivos.
 
-O simulated annealing \cite{kirkpatrick1983optimization} aceita soluções piores com probabilidade $P_{\text{ac}} = e^{-\Delta/T}$, em que $\Delta$ é a variação da função objetivo e $T$ é uma temperatura que decresce ao longo das iterações. Esse mecanismo permite escapar de ótimos locais, mas a qualidade da solução final é altamente sensível à escolha da temperatura inicial, da taxa de resfriamento e do critério de parada, parâmetros que precisam ser ajustados empiricamente para cada problema.
+O \textit{simulated annealing} \cite{kirkpatrick1983optimization} aceita soluções piores com probabilidade $P_{\text{ac}} = e^{-\Delta/T_s}$, em que $\Delta$ é a variação da função objetivo e $T_s$ é uma temperatura que decresce ao longo das iterações. Esse mecanismo permite escapar de ótimos locais, mas a qualidade da solução final é altamente sensível à escolha da temperatura inicial, da taxa de resfriamento e do critério de parada, parâmetros que precisam ser ajustados empiricamente para cada problema.
 
 A otimização por Colônia de Formigas \cite{dorigo2002ant} constrói soluções incrementalmente com base em trilhas de feromônio e informações heurísticas, reforçando caminhos associados a boas soluções. Embora seja naturalmente adequada à estrutura de grafos presente no VRP e no TSP, o método exige calibração cuidadosa dos parâmetros de influência do feromônio e da taxa de evaporação, pois desequilíbrios podem causar convergência prematura ou dificultar a consolidação de boas soluções.
 
-Em comum, todas essas metaheurísticas enfrentam uma limitação fundamental: à medida que o tamanho do problema cresce, a qualidade das soluções encontradas tende a deteriorar e o custo computacional aumenta significativamente \cite{braekers2016vehicle}. Essa degradação decorre da natureza NP-difícil do VRP: o espaço de soluções cresce de forma combinatória, tornando a exploração eficiente progressivamente mais difícil independentemente da estratégia adotada. Nesse cenário, paradigmas computacionais alternativos, como a computação quântica, surgem como uma direção promissora para superar essas limitações, conforme discutido na seção seguinte.
+Em comum, todas essas metaheurísticas enfrentam uma limitação fundamental: à medida que o tamanho do problema cresce, a qualidade das soluções encontradas tende a deteriorar e o custo computacional aumenta significativamente \cite{braekers2016vehicle}. Essa degradação decorre da natureza NP-difícil do VRP: o espaço de soluções cresce de forma combinatória, tornando a exploração eficiente progressivamente mais difícil independentemente da estratégia adotada. Nesse cenário, paradigmas computacionais alternativos, como a computação quântica, permitem explorar outra representação do problema, conforme discutido na seção seguinte.
 
 % ===========================================================================
 \section{Abordagens Quânticas}\label{sec:quantum_approach}
 
-Esta seção apresenta os fundamentos das abordagens quânticas para otimização combinatória. A \autoref{sec:quantum_representation} discute a representação de problemas combinatórios nos modelos QUBO e de Ising e sua extensão a variáveis contínuas; a \autoref{sec:vqe} apresenta o VQE, único método implementado e avaliado neste trabalho (Capítulos~\ref{cap:metodologia} e~\ref{cap:resultados}); e a \autoref{sec:qaoa}, o QAOA e o recozimento quântico, como alternativas. A \autoref{sec:optimization_proposal} reúne esses elementos em uma proposta de uso como método de otimização.
+Esta seção apresenta os fundamentos das abordagens quânticas para otimização combinatória. A \autoref{sec:quantum_representation} discute a representação de problemas combinatórios nos modelos QUBO e de Ising e sua extensão a variáveis contínuas; a \autoref{sec:vqe} apresenta o VQE, único método implementado e avaliado neste trabalho (Capítulos~\ref{cap:metodologia} e~\ref{cap:resultados}); e a \autoref{sec:qaoa}, o QAOA e o recozimento quântico, como alternativas.
 
 \subsection{Representação Quântica de Problemas Combinatórios}
 \label{sec:quantum_representation}
 
-As abordagens quânticas para problemas de otimização têm se consolidado como uma alternativa promissora aos métodos clássicos, especialmente diante da crescente complexidade combinatória de problemas em larga escala. Nesse contexto, a formulação matemática desempenha um papel central, pois permite traduzir problemas do mundo real em estruturas compatíveis com dispositivos quânticos. Entre essas formulações, destacam-se o modelo de Ising e a Otimização Binária Quadrática Irrestrita (QUBO), que estabelecem a base para diversas estratégias de otimização quântica, tanto no paradigma adiabático quanto no modelo de circuitos.
+As abordagens quânticas para problemas de otimização têm se consolidado como uma alternativa promissora aos métodos clássicos, especialmente diante da crescente complexidade combinatória de problemas em larga escala. Nesse contexto, a modelagem matemática desempenha um papel central, pois permite traduzir problemas do mundo real em estruturas compatíveis com dispositivos quânticos. Entre esses modelos, destacam-se o modelo de Ising e a Otimização Binária Quadrática Irrestrita (\textit{Quadratic Unconstrained Binary Optimization}, QUBO), que estabelecem a base para diversas estratégias de otimização quântica, tanto no paradigma adiabático quanto no modelo de circuitos.
 
-Um dos modelos que nos permite escrever problemas do tipo TSP de forma mais genérica é o QUBO \cite{lewis2017quadratic}. O QUBO é uma estrutura que permite modelar problemas em forma quadrática sujeitos a restrições lineares de forma nativa. No entanto, com o auxílio de funções de penalidade, é possível reformular tarefas de ordem superior a dois e restrições de desigualdade para o modelo QUBO. Outra característica que torna o QUBO um ambiente de modelagem muito importante é sua estreita conexão com o modelo de Ising \cite{cipra1987introduction}.
+Dos dois, o QUBO \cite{lewis2017quadratic} é o que permite escrever problemas do tipo TSP de forma mais genérica, modelando problemas quadráticos sem restrições. As restrições lineares, de igualdade ou de desigualdade, e os termos de ordem superior a dois entram por funções de penalidade. Outra característica que torna o QUBO um ambiente de modelagem muito importante é sua estreita conexão com o modelo de Ising \cite{cipra1987introduction}.
 
 O modelo QUBO constitui um problema central para a computação quântica adiabática \cite{mcgeoch2013experimental}, que é resolvido por meio de um processo físico chamado recozimento quântico \cite{mcgeoch2022adiabatic, brooke1999quantum}. Formalmente, o QUBO é expresso como uma função custo sobre variáveis binárias $x_i \in \{0,1\}$, conforme a \autoref{eq:qubo}:
 \begin{equation}
@@ -90,7 +90,7 @@ O modelo de Ising descreve sistemas físicos compostos por spins binários $s_i 
     x_i = \frac{1 + s_i}{2}
 \end{equation}
 
-No paradigma de computação quântica de variáveis contínuas, entretanto, essa representação discreta pode ser estendida de forma natural. O estudo dos algoritmos variacionais apresentado nas seções seguintes tem caráter introdutório: o objetivo é estabelecer os fundamentos teóricos necessários para compreender como os métodos podem ser formulados no contexto de variáveis contínuas; a implementação do VQE adotada neste trabalho é descrita no \autoref{cap:metodologia}.
+No paradigma de computação quântica de variáveis contínuas, entretanto, essa representação discreta pode ser estendida de forma natural. O estudo dos algoritmos variacionais apresentado nas seções seguintes tem caráter introdutório: o objetivo é estabelecer os fundamentos teóricos necessários para compreender como os métodos podem ser descritos no contexto de variáveis contínuas; a implementação do VQE adotada neste trabalho é descrita no \autoref{cap:metodologia}.
 
 Nesse contexto, cada variável $x_i$ de um problema de otimização pode ser associada a um qumode, descrito por operadores de quadratura $\hat{x}_i$ e $\hat{p}_i$, que satisfazem a relação de comutação
 \begin{equation}
@@ -107,7 +107,7 @@ Nesse contexto, cada variável $x_i$ de um problema de otimização pode ser ass
     \label{eq:cv_cost_hamiltonian_basic}
 \end{equation}
 
-Quando há restrições, pode-se utilizar uma formulação penalizada,
+Quando há restrições, pode-se utilizar uma forma penalizada,
 \begin{equation}
     \hat{H}_C =
     f(\hat{\mathbf{x}})
@@ -151,13 +151,15 @@ A execução do VQE ocorre de forma híbrida. O processador quântico prepara o 
     \bra{\psi(\xi)} P_{\mu} \ket{\psi(\xi)}.
 \end{equation}
 
-Após essa etapa, um algoritmo clássico de otimização atualiza os parâmetros $\xi$ e envia uma nova configuração ao circuito quântico. Esse ciclo é repetido até que um critério de parada seja satisfeito, como convergência da energia, número máximo de iterações ou estabilização dos parâmetros.
+Após essa etapa, um algoritmo clássico de otimização atualiza os parâmetros $\xi$ e envia uma nova configuração ao circuito quântico, e o ciclo se repete até que um critério de parada seja satisfeito, como convergência da energia, número máximo de iterações ou estabilização dos parâmetros.
 
-Para problemas de otimização combinatória como o TSP e o VRP, o problema clássico é formulado como um Hamiltoniano de custo, frequentemente obtido a partir de uma formulação QUBO ou de um modelo de Ising \cite{lucas2014ising}. A função objetivo representa o custo total das rotas, enquanto as restrições, como visita única a cada cliente, retorno ao depósito e capacidade dos veículos, são incorporadas ao Hamiltoniano por meio de termos de penalização. Minimizar o valor esperado de $H$ corresponde, portanto, a buscar configurações de menor custo que representem rotas viáveis ou aproximadamente viáveis.
+Os otimizadores clássicos que fazem essa atualização de $\xi$ dividem-se em dois grupos \cite{cerezo2021variational}. Os métodos sem gradiente, como Nelder--Mead \cite{nelder1965simplex}, COBYLA \cite{powell1994direct} e SPSA \cite{spall1992multivariate}, ajustam os parâmetros apenas a partir de avaliações da energia, o que os torna robustos ao ruído de amostragem, mas lentos quando o número de parâmetros cresce. Os métodos baseados em gradiente, como a descida do gradiente e o ADAM \cite{kingma2015adam}, usam as derivadas parciais $\partial E/\partial \xi$, que em circuitos quânticos podem ser estimadas pela regra de deslocamento de parâmetros \cite{mitarai2018quantum, schuld2019evaluating} ou por diferenças finitas. Neste trabalho adota-se o ADAM, com gradiente estimado por diferenças finitas centrais, conforme o \autoref{cap:metodologia}.
 
-Apesar de seu potencial, o VQE apresenta limitações relevantes no contexto de problemas combinatórios de grande escala \cite{cerezo2021variational}. A qualidade da solução depende fortemente da escolha do ansatz\footnote{Um \textit{ansatz} é uma forma parametrizada assumida para o estado quântico ou para o circuito quântico, escolhida antes da otimização. Em algoritmos variacionais, seus parâmetros são ajustados classicamente para minimizar uma função objetivo, como o valor esperado de um Hamiltoniano.}, da codificação do problema e da capacidade do otimizador clássico de lidar com paisagens de custo ruidosas e possivelmente não convexas, fenômeno conhecido como barren plateaus \cite{mcclean2018barren}, em que os gradientes da função objetivo tornam-se exponencialmente pequenos à medida que o número de qubits cresce, dificultando a otimização.
+Para problemas de otimização combinatória como o TSP e o VRP, o problema clássico é escrito como um Hamiltoniano de custo, frequentemente obtido a partir de um modelo QUBO ou de Ising \cite{lucas2014ising}. A função objetivo representa o custo total das rotas, enquanto as restrições, como visita única a cada cliente, retorno ao depósito e capacidade dos veículos, são incorporadas ao Hamiltoniano por meio de termos de penalização. Minimizar o valor esperado de $H$ corresponde, portanto, a buscar configurações de menor custo que representem rotas viáveis ou aproximadamente viáveis.
 
-No VQE tradicional, o objetivo é aproximar o menor autovalor de um Hamiltoniano por meio da preparação de um estado parametrizado e da minimização clássica do valor esperado da energia. Em variáveis contínuas, a mesma lógica pode ser preservada, substituindo circuitos sobre qubits por circuitos parametrizados sobre qumodes. Define-se, então, um ansatz contínuo
+Apesar de seu potencial, o VQE apresenta limitações relevantes no contexto de problemas combinatórios de grande escala \cite{cerezo2021variational}. A qualidade da solução depende fortemente da escolha do \textit{ansatz}\footnote{Um \textit{ansatz} é uma forma parametrizada assumida para o estado quântico ou para o circuito quântico, escolhida antes da otimização. Em algoritmos variacionais, seus parâmetros são ajustados classicamente para minimizar uma função objetivo, como o valor esperado de um Hamiltoniano.}, da codificação do problema e da capacidade do otimizador clássico de lidar com paisagens de custo ruidosas e possivelmente não convexas. Soma-se a isso o fenômeno conhecido como \textit{barren plateaus} \cite{mcclean2018barren}, em que os gradientes da função objetivo tornam-se exponencialmente pequenos à medida que o número de qubits cresce, dificultando a otimização.
+
+No VQE tradicional, o objetivo é aproximar o menor autovalor de um Hamiltoniano por meio da preparação de um estado parametrizado e da minimização clássica do valor esperado da energia. Em variáveis contínuas, a mesma lógica pode ser preservada, substituindo circuitos sobre qubits por circuitos parametrizados sobre qumodes. Define-se, então, um \textit{ansatz} contínuo
 \begin{equation}
     \ket{\psi(\boldsymbol{\xi})}
     =
@@ -212,13 +214,15 @@ Após a otimização, candidatos clássicos são extraídos por amostragem:
     \label{eq:cv_vqe_sampling_solution}
 \end{equation}
 
-Essa formulação permite interpretar o VQE em variáveis contínuas como um método de busca por distribuições de probabilidade concentradas em regiões de baixo custo. Em vez de representar diretamente uma única solução, o circuito parametrizado representa uma família de distribuições sobre o espaço contínuo de soluções. A otimização clássica ajusta os parâmetros do circuito para deslocar, comprimir e deformar essa distribuição em direção às regiões de menor energia. Na implementação adotada neste trabalho, descrita no \autoref{cap:metodologia}, o circuito parte do vácuo, o valor esperado da energia é calculado no espaço de Fock truncado, e não por medições homódinas, e a decodificação das soluções usa os observáveis modulares do \autoref{cap:formulacao}.
+Essa construção permite interpretar o VQE em variáveis contínuas como um método de busca por distribuições de probabilidade concentradas em regiões de baixo custo. Em vez de representar diretamente uma única solução, o circuito parametrizado representa uma família de distribuições sobre o espaço contínuo de soluções. A otimização clássica ajusta os parâmetros do circuito para deslocar, comprimir e deformar essa distribuição em direção às regiões de menor energia. Na implementação adotada neste trabalho, descrita no \autoref{cap:metodologia}, o circuito parte do vácuo, o valor esperado da energia é calculado no espaço de Fock truncado, e não por medições homódinas, e a decodificação das soluções usa os observáveis modulares do \autoref{cap:formulacao}.
+
+No contexto específico deste trabalho, o formalismo de variáveis contínuas não é empregado para representar diretamente variáveis clássicas contínuas $x_i \in \mathbb{R}$. Os qumodes são truncados na base de Fock e codificam variáveis discretas do problema: cada cidade recebe um qumode, cuja posição na rota e cujo veículo são lidos primeiro nos níveis de Fock e depois nas duas quadraturas, como se constrói no \autoref{cap:formulacao}.
 
 \subsection{QAOA e Recozimento Quântico}\label{sec:qaoa}\label{sec:qa}\label{sec:quantum_annealing_cv}
 
 O Algoritmo Quântico de Otimização Aproximada (\textit{Quantum Approximate Optimization Algorithm}, QAOA) é um algoritmo híbrido variacional proposto para resolver problemas de otimização combinatória em dispositivos quânticos digitais. Assim como o VQE, o QAOA combina a preparação de estados quânticos parametrizados com uma etapa clássica de otimização. No entanto, sua estrutura é mais diretamente orientada à otimização discreta, pois o circuito é construído a partir de dois operadores principais: um Hamiltoniano de custo $H_C$, que codifica a função objetivo do problema, e um Hamiltoniano misturador $H_M$, responsável por promover transições entre diferentes configurações candidatas \cite{farhi_quantum_2014}.
 
-A formulação do QAOA parte de um $H_C$, diagonal na base computacional, cujos autovalores representam os custos associados às soluções clássicas do problema. O Hamiltoniano misturador $H_M$ é frequentemente definido como uma soma de operadores de Pauli-$X$:
+A construção do QAOA parte de um $H_C$, diagonal na base computacional, cujos autovalores representam os custos associados às soluções clássicas do problema. O Hamiltoniano misturador $H_M$ é frequentemente definido como uma soma de operadores de Pauli-$X$:
 \begin{equation}
     H_M = \sum_{i=1}^{n} X_i,
 \end{equation}
@@ -245,19 +249,19 @@ A função objetivo a ser minimizada é dada pelo valor esperado do Hamiltoniano
 
 A otimização dos parâmetros $(\gamma,\beta)$ é realizada por um algoritmo clássico, que recebe estimativas de $F_L(\gamma,\beta)$ obtidas por medições repetidas do circuito quântico. Após a convergência, o estado final é medido na base computacional, produzindo cadeias binárias que representam soluções candidatas para o problema.
 
-Para problemas como o TSP e o VRP, o Hamiltoniano de custo pode ser construído a partir de uma formulação QUBO ou de Ising \cite{lucas2014ising}, na qual os termos da função objetivo representam o custo total das rotas e as restrições são incorporadas por penalizações:
+Para problemas como o TSP e o VRP, o Hamiltoniano de custo pode ser construído a partir de um modelo QUBO ou de Ising \cite{lucas2014ising}, no qual os termos da função objetivo representam o custo total das rotas e as restrições são incorporadas por penalizações:
 \begin{equation}
     H_C = H_{\mathrm{obj}} + \lambda H_{\mathrm{pen}},
 \end{equation}
 \noindent em que $H_{\mathrm{obj}}$ codifica o custo de deslocamento, $H_{\mathrm{pen}}$ reúne os termos associados às restrições do problema e $\lambda$ é um parâmetro de penalização \cite{irie2019quantum}.
 
-O parâmetro $L$ determina o número de camadas alternadas do circuito e influencia diretamente a qualidade das soluções obtidas: valores maiores de $L$ aumentam a expressividade do ansatz e, no limite $L \to \infty$, o QAOA converge para a solução ótima \cite{farhi_quantum_2014}. No entanto, circuitos mais profundos elevam a sensibilidade a ruídos em dispositivos NISQ, limitando a profundidade prática \cite{preskill2019quantum}. Além disso, em formulações com muitas restrições, a presença de termos de penalização intensos pode deformar a paisagem de custo, dificultando a convergência do otimizador clássico. Misturadores específicos que preservam o subespaço de soluções viáveis constituem uma alternativa para reduzir essa dependência \cite{hadfield2019quantum}.
+O parâmetro $L$ determina o número de camadas alternadas do circuito e influencia diretamente a qualidade das soluções obtidas: valores maiores de $L$ aumentam a expressividade do \textit{ansatz} e, no limite $L \to \infty$, o QAOA converge para a solução ótima \cite{farhi_quantum_2014}. No entanto, circuitos mais profundos elevam a sensibilidade a ruídos em dispositivos NISQ, limitando a profundidade prática \cite{preskill2019quantum}. Além disso, em modelos com muitas restrições, a presença de termos de penalização intensos pode deformar a paisagem de custo, dificultando a convergência do otimizador clássico. Misturadores específicos que preservam o subespaço de soluções viáveis constituem uma alternativa para reduzir essa dependência \cite{hadfield2019quantum}.
 
 O QAOA aparece aqui como alternativa variacional ao VQE. Neste trabalho ele não foi implementado: as simulações empregam apenas o VQE, descrito na \autoref{sec:vqe} e no \autoref{cap:metodologia}.
 
-O Recozimento Quântico (\textit{Quantum Annealing}, QA) \cite{kadowaki1998quantum} é uma abordagem de otimização inspirada na evolução adiabática de sistemas quânticos. Diferentemente de algoritmos variacionais como VQE e QAOA, que são formulados no modelo de circuitos quânticos, o QA é geralmente descrito como um processo analógico no qual um sistema é preparado no estado fundamental de um Hamiltoniano inicial simples e evolui gradualmente até um Hamiltoniano final que codifica o problema de otimização. Se a evolução for suficientemente lenta e certas condições espectrais forem satisfeitas, o teorema adiabático sugere que o sistema tende a permanecer próximo ao estado fundamental, de modo que a medição final fornece uma configuração associada a uma solução de baixo custo.
+O Recozimento Quântico (\textit{Quantum Annealing}, QA) \cite{kadowaki1998quantum} é uma abordagem de otimização inspirada na evolução adiabática de sistemas quânticos. Diferentemente de algoritmos variacionais como VQE e QAOA, que são definidos no modelo de circuitos quânticos, o QA é geralmente descrito como um processo analógico no qual um sistema é preparado no estado fundamental de um Hamiltoniano inicial simples e evolui gradualmente até um Hamiltoniano final que codifica o problema de otimização. Se a evolução for suficientemente lenta e certas condições espectrais forem satisfeitas, o teorema adiabático sugere que o sistema tende a permanecer próximo ao estado fundamental, de modo que a medição final fornece uma configuração associada a uma solução de baixo custo.
 
-A formulação geral do recozimento quântico pode ser escrita por meio de um Hamiltoniano dependente do tempo:
+A forma geral do recozimento quântico pode ser escrita por meio de um Hamiltoniano dependente do tempo:
 \begin{equation}
     H(t) = A(t)H_M + B(t)H_C,
 \end{equation}
@@ -272,11 +276,11 @@ Usualmente, o Hamiltoniano inicial é escolhido como um campo transverso:
 \end{equation}
 \noindent cujo estado fundamental é uma superposição uniforme na base computacional. O Hamiltoniano final é frequentemente expresso na forma de Ising da \autoref{eq:ising_hamiltonian}, com cada spin $s_i$ substituído pelo operador de Pauli-$Z$ do $i$-ésimo qubit, $Z_i$.
 
-Problemas de otimização combinatória como o TSP e o VRP podem ser tratados por recozimento quântico quando convertidos para uma formulação QUBO ou Ising, conforme discutido na \autoref{sec:vrp}. Nessa representação, minimizar a função QUBO equivale a encontrar o estado fundamental do Hamiltoniano de Ising correspondente, de modo que o recozimento quântico busca naturalmente configurações de menor energia associadas a rotas de menor custo.
+Problemas de otimização combinatória como o TSP e o VRP podem ser tratados por recozimento quântico quando convertidos para o modelo QUBO ou de Ising, conforme discutido na \autoref{sec:quantum_representation}. Nessa representação, minimizar a função QUBO equivale a encontrar o estado fundamental do Hamiltoniano de Ising correspondente, de modo que o recozimento quântico busca naturalmente configurações de menor energia associadas a rotas de menor custo.
 
-O desempenho do recozimento quântico depende fortemente da qualidade da formulação QUBO, da escolha dos pesos de penalização, da conectividade do hardware e da sensibilidade a ruído e degenerescências energéticas. Em particular, a necessidade de mapear o problema em um grafo físico com conectividade limitada, processo conhecido como \textit{embedding}, pode aumentar significativamente o número de variáveis físicas necessárias, reduzindo a escala efetiva dos problemas tratáveis \cite{choi2008minor}. Apesar dessas limitações, o recozimento quântico estabelece uma conexão conceitual importante com os algoritmos variacionais apresentados anteriormente: tanto o QAOA quanto o recozimento quântico exploram a evolução de um sistema quântico guiada por um Hamiltoniano de custo para encontrar configurações de menor energia \cite{mcgeoch2022adiabatic}.
+O desempenho do recozimento quântico depende fortemente da qualidade da modelagem QUBO, da escolha dos pesos de penalização, da conectividade do hardware e da sensibilidade a ruído e degenerescências energéticas. Em particular, a necessidade de mapear o problema em um grafo físico com conectividade limitada, processo conhecido como \textit{embedding}, pode aumentar significativamente o número de variáveis físicas necessárias, reduzindo a escala efetiva dos problemas tratáveis \cite{choi2008minor}. Apesar dessas limitações, o recozimento quântico estabelece uma conexão conceitual importante com os algoritmos variacionais apresentados anteriormente: tanto o QAOA quanto o recozimento quântico exploram a evolução de um sistema quântico guiada por um Hamiltoniano de custo para encontrar configurações de menor energia \cite{mcgeoch2022adiabatic}.
 
-Em sua formulação convencional, o recozimento quântico opera sobre variáveis discretas representadas por spins ou qubits. No contexto deste trabalho, entretanto, o substrato físico utilizado são qumodes bosônicos truncados na base de Fock, de modo que cada qumode é restrito ao subespaço
+Em sua versão convencional, o recozimento quântico opera sobre variáveis discretas representadas por spins ou qubits. Uma extensão possível, não implementada neste trabalho, aplica o recozimento a qumodes bosônicos truncados na base de Fock, de modo que cada qumode é restrito ao subespaço
 \begin{equation}
     \mathcal{H}_{d}
     =
@@ -287,7 +291,7 @@ Em sua formulação convencional, o recozimento quântico opera sobre variáveis
 \end{equation}
 \noindent com corte $d = RK$ na codificação posicional da \autoref{sec:form_fock}. Nessa codificação, cada qumode representa uma cidade, e o nível de Fock indica a posição dessa cidade na rota, preservando a natureza combinatória do problema em um substrato de variáveis contínuas.
 
-O Hamiltoniano de annealing segue a mesma estrutura da formulação discreta, com interpolação entre um Hamiltoniano misturador $\hat{H}_M$ e o Hamiltoniano de custo $\hat{H}_C$:
+O Hamiltoniano de recozimento segue a mesma estrutura da versão discreta, com interpolação entre um Hamiltoniano misturador $\hat{H}_M$ e o Hamiltoniano de custo $\hat{H}_C$:
 \begin{equation}
     \hat{H}(t)
     =
@@ -298,26 +302,6 @@ O Hamiltoniano de annealing segue a mesma estrutura da formulação discreta, co
     t \in [0, T].
 \end{equation}
 
-O Hamiltoniano de custo é construído a partir de projetores sobre os níveis de Fock, de forma análoga à formulação apresentada na \autoref{sec:quantum_representation}, e penaliza configurações inválidas por meio de termos adicionais. Para o misturador, duas escolhas naturais se apresentam: um misturador uniforme sobre os níveis de Fock de cada qumode, análogo ao campo transverso da formulação discreta, ou um misturador baseado no operador de quadratura truncado, que induz transições entre níveis adjacentes e está mais diretamente associado ao formalismo de variáveis contínuas.
+O Hamiltoniano de custo é construído a partir de projetores sobre os níveis de Fock, de forma análoga à construção da \autoref{sec:form_fock}, e penaliza configurações inválidas por meio de termos adicionais. Para o misturador, duas escolhas naturais se apresentam: um misturador uniforme sobre os níveis de Fock de cada qumode, análogo ao campo transverso da versão discreta, ou um misturador baseado no operador de quadratura truncado, que induz transições entre níveis adjacentes e está mais diretamente associado ao formalismo de variáveis contínuas.
 
-A principal vantagem conceitual dessa abordagem é que uma variável discreta com $d$ alternativas, como a posição de uma cidade na rota, é codificada em um único qumode truncado, em vez de exigir $d$ variáveis binárias em uma codificação \textit{one-hot} do tipo QUBO.
-
-% ===========================================================================
-\section{Abordagem de uso como método de otimização}
-\label{sec:optimization_proposal}
-
-Com base nas formulações anteriores, propõe-se interpretar o VQE em variáveis contínuas como mecanismo variacional para construir distribuições de probabilidade sobre o espaço contínuo de soluções. O procedimento geral pode ser descrito pelas seguintes etapas:
-
-\begin{enumerate}
-    \item Definir a função objetivo contínua $f(\mathbf{x})$ e suas restrições;
-    \item Construir o Hamiltoniano de custo penalizado $\hat{H}_C = \widetilde{f}(\hat{\mathbf{x}})$;
-    \item Escolher um estado inicial $\ket{\psi_0}$ com suporte adequado sobre o domínio de busca;
-    \item Selecionar um ansatz variacional, na forma do VQE em variáveis contínuas;
-    \item Estimar o valor esperado do Hamiltoniano por medições de quadratura;
-    \item Atualizar os parâmetros por um otimizador clássico;
-    \item Extrair soluções candidatas por amostragem da distribuição final.
-\end{enumerate}
-
-No VQE em variáveis contínuas, a flexibilidade está concentrada na escolha do ansatz $U(\boldsymbol{\xi})$, que determina a família de distribuições que o circuito consegue representar.
-
-No contexto específico deste trabalho, entretanto, o formalismo de variáveis contínuas não é empregado para representar diretamente variáveis clássicas contínuas $x_i \in \mathbb{R}$. Os qumodes são truncados na base de Fock e codificam variáveis discretas do problema: cada cidade recebe um qumode, cuja posição na rota e cujo veículo são lidos primeiro nos níveis de Fock e depois nas duas quadraturas, como se constrói no \autoref{cap:formulacao}.
+A principal vantagem conceitual dessa abordagem é que uma variável discreta com $d$ alternativas, como a posição de uma cidade na rota, é codificada em um único qumode truncado, em vez de exigir $d$ variáveis binárias em uma codificação \textit{one-hot} do tipo QUBO. Assim como o QAOA, o recozimento quântico não foi implementado neste trabalho: as simulações empregam apenas o VQE, descrito na \autoref{sec:vqe} e no \autoref{cap:metodologia}.
