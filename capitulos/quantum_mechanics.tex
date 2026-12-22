@@ -1,18 +1,18 @@
 \chapter{Fundamentos de Computação Quântica}\label{cap:fundamentos}\label{sec:quantum_mechanics}
 
-Este capítulo apresenta os fundamentos teóricos necessários para a compreensão dos modelos e algoritmos discutidos ao longo deste trabalho. Inicialmente na \autoref{subsec:linear_algebra_quantum_mecanichs}, introduzem-se os conceitos de Álgebra Linear e Mecânica Quântica de forma integrada, com ênfase nos elementos diretamente aplicáveis à descrição de sistemas quânticos, como espaços de Hilbert, operadores lineares, estados quânticos e o formalismo de Dirac. Em seguida, na \autoref{subsubsec:cvqc} apresenta-se o paradigma de computação quântica de variáveis contínuas, no qual a informação é codificada em qumodes, unidades fundamentais cujo espaço de estados é de dimensão infinita, descrevendo suas operações características e as plataformas físicas que o implementam. Esse percurso progressivo fornece a base necessária para a compreensão das abordagens quânticas de otimização desenvolvidas ao longo do trabalho.
+Este capítulo apresenta os fundamentos teóricos necessários para a compreensão dos modelos e algoritmos discutidos ao longo deste trabalho. Inicialmente na \autoref{sec:fund_algebra}, introduzem-se os conceitos de Álgebra Linear e Mecânica Quântica de forma integrada, com ênfase nos elementos diretamente aplicáveis à descrição de sistemas quânticos, como espaços de Hilbert, operadores lineares, estados quânticos e o formalismo de Dirac. Em seguida, na \autoref{sec:fund_cv} apresenta-se o paradigma de computação quântica de variáveis contínuas, no qual a informação é codificada em qumodes, unidades fundamentais cujo espaço de estados é de dimensão infinita, descrevendo suas operações características e as plataformas físicas que o implementam. Esse percurso progressivo fornece a base necessária para a compreensão das abordagens quânticas de otimização desenvolvidas ao longo do trabalho.
 
-\section{Fundamentos de Álgebra Linear e Mecânica Quântica}\label{subsec:linear_algebra_quantum_mecanichs}
+\section{Fundamentos de Álgebra Linear e Mecânica Quântica}\label{sec:fund_algebra}
 
-A apresentação conjunta de conceitos de Álgebra Linear e Mecânica Quântica nesta seção justifica-se pela forte interdependência entre essas duas áreas. A mecânica quântica, em sua formulação moderna, é naturalmente expressa no formalismo de espaços vetoriais complexos, operadores lineares e produtos internos, sendo a álgebra linear o arcabouço matemático fundamental para a descrição de estados quânticos e de suas dinâmicas.
+A apresentação conjunta de conceitos de Álgebra Linear e Mecânica Quântica nesta seção justifica-se pela forte interdependência entre essas duas áreas. A mecânica quântica, em sua forma moderna, é naturalmente expressa no formalismo de espaços vetoriais complexos, operadores lineares e produtos internos, sendo a álgebra linear o arcabouço matemático fundamental para a descrição de estados quânticos e de suas dinâmicas.
 
 Dessa forma, em vez de introduzir separadamente os elementos de Álgebra Linear, opta-se por apresentá-los de maneira integrada ao contexto físico, destacando sua aplicação direta na modelagem de sistemas quânticos. Essa abordagem permite manter o foco nos conceitos essenciais à computação quântica, evitando a introdução de formalismos abstratos que não serão utilizados posteriormente, ao mesmo tempo em que fornece a base necessária para a compreensão dos modelos e algoritmos discutidos ao longo deste trabalho.
 
 No contexto deste trabalho, é fundamental distinguir entre abordagens clássicas e quânticas. O termo ``clássico'' refere-se a sistemas baseados em máquinas tradicionais de transistores e seus algoritmos correspondentes, que operam dentro dos paradigmas convencionais da computação. O termo ``quântico'', por sua vez, descreve máquinas e algoritmos que exploram as propriedades da mecânica quântica, tais como superposição e emaranhamento, conceitos que serão apresentados ao longo deste capítulo.
 
-\textcite{Schuld2021} afirma que os computadores são dispositivos físicos baseados em circuitos eletrônicos que processam informações. Embora os processos físicos envolvam partículas macroscópicas e/ou atômicas/subatômicas, como elétrons, átomos e moléculas, podemos descrevê-los utilizando métodos da teoria das probabilidades e estatística. Em particular, aplicamos conceitos matemáticos para lidar com grandes populações e aproximações na solução de problemas físicos. Por exemplo, utilizamos uma teoria clássica e macroscópica das propriedades eletrônicas para a construção de circuitos que executam tarefas. No entanto, os sistemas microscópicos, como fótons, elétrons e átomos, requerem uma outra descrição matemática, conhecida como \textit{teoria quântica}.
+\textcite{Schuld2021} afirma que os computadores são dispositivos físicos baseados em circuitos eletrônicos que processam informações. Embora os processos físicos envolvam partículas macroscópicas e/ou atômicas/subatômicas, como elétrons, átomos e moléculas, é possível descrevê-los utilizando métodos da teoria das probabilidades e estatística. Em particular, aplicam-se conceitos matemáticos para lidar com grandes populações e aproximações na solução de problemas físicos. Por exemplo, utiliza-se uma teoria clássica e macroscópica das propriedades eletrônicas para a construção de circuitos que executam tarefas. No entanto, os sistemas microscópicos, como fótons, elétrons e átomos, requerem uma outra descrição matemática, conhecida como \textit{teoria quântica}.
 
-Para compreender minimamente a teoria quântica é necessário uma revisão de conceitos de Álgebra Linear. Para isso, \textcite{Almeida2020} nos apresenta uma metodologia satisfatória para introduzir esses conceitos e outros, como \textit{ket} e \textit{bra}, tão comuns na teoria quântica, também é importante conhecer os conceitos de incerteza, superposição e emaranhamento \cite{hewitt2000fundamentos, mahon2000mecanica}. 
+Para compreender minimamente a teoria quântica é necessária uma revisão de conceitos de Álgebra Linear. Para isso, \textcite{Almeida2020} apresenta uma metodologia satisfatória para introduzir esses conceitos e outros, como \textit{ket} e \textit{bra}, tão comuns na teoria quântica, também é importante conhecer os conceitos de incerteza, superposição e emaranhamento \cite{hewitt2000fundamentos, mahon2000mecanica}. 
 
 Iniciando com espaço vetorial no corpo dos reais, um vetor de $n$ dimensões pode ser representado, tanto de forma linear quanto matricial, por
 $$
@@ -24,7 +24,7 @@ $$
     \end{array}\right];\ v_1, v_2,\ldots, v_n \in \R
 $$
 
-Sendo $\left[\vec{b_1}, \vec{b_2},\dots, \vec{b_n}\right]$ uma base ortonormal\footnote{Uma base ortonormal de um espaço vetorial real é um conjunto de vetores linearmente independentes, unitários e mutuamente ortogonais, capaz de gerar todo o espaço.} para o espaço vetorial $\R^n$, podemos representar o vetor $\vec{v}$ de forma única tal como:
+Sendo $\left[\vec{b_1}, \vec{b_2},\dots, \vec{b_n}\right]$ uma base ortonormal\footnote{Uma base ortonormal de um espaço vetorial real é um conjunto de vetores linearmente independentes, unitários e mutuamente ortogonais, capaz de gerar todo o espaço.} para o espaço vetorial $\R^n$, pode-se representar o vetor $\vec{v}$ de forma única tal como:
 \begin{equation}
     \label{eq:vetor_v_em_R}
     \vec{v}=\left[\begin{array}{c}
@@ -78,13 +78,13 @@ Observe que os vetores $\left(\begin{array}{c}
      1
 \end{array}\right)=\ket{1}
 \end{equation}
-com isso a \autoref{eq:varphi_matricial} com a \autoref{eq:varphi_ket_notation} temos:
+com isso a \autoref{eq:varphi_matricial} com a \autoref{eq:varphi_ket_notation} obtém-se:
 $$\ket{\varphi}=a\ket{0}+b\ket{1}$$
 \noindent e também 
 $$\bra{\varphi}=a^*\bra{0}+b^*\bra{1}$$
-\noindent em que $a^*, b^*$ são os complexos conjugados de $a$ e $b$, respectivamente.
+\noindent em que $a^*, b^*$ são os complexos conjugados de $a$ e $b$, respectivamente. Com o \textit{bra}, define-se o produto interno entre $\ket{\varphi}$ e $\ket{\psi}=(w_0,\ldots,w_{n-1})^T$ como $\braket{\varphi}{\psi}=z_0^*w_0+z_1^*w_1+\cdots+z_{n-1}^*w_{n-1}$. Um espaço vetorial complexo munido de produto interno, e completo em relação à norma induzida por ele, é denominado \textit{espaço de Hilbert}; $\C^n$ é o espaço de Hilbert de dimensão finita em que se descrevem os estados de qubits.
 
-Uma vez estabelecida a representação dos estados quânticos, torna-se necessário descrever como esses estados se transformam. Mudanças de estado quânticos são transformações lineares de $\C^n\Rightarrow \C^m$. Uma transformação linear é uma função entre dois espaços vetoriais que preserva as operações de adição vetorial e multiplicação por escalar, ou seja, se $T$ é uma transformação linear, $T:\V[n]\rightarrow\V[m]$, onde $\V[n]$ é um espaço vetorial com $n$ entradas, ou de dimensão $n$, e $\V[m]$ é um espaço vetorial com $m$ entradas (dimensão $m$), $T$ preserva
+Uma vez estabelecida a representação dos estados quânticos, torna-se necessário descrever como esses estados se transformam. Mudanças de estado quântico são transformações lineares $\C^n\rightarrow \C^m$. Uma transformação linear é uma função entre dois espaços vetoriais que preserva as operações de adição vetorial e multiplicação por escalar, ou seja, se $T$ é uma transformação linear, $T:\V[n]\rightarrow\V[m]$, onde $\V[n]$ é um espaço vetorial com $n$ entradas (ou de dimensão $n$), e $\V[m]$ é um espaço vetorial com $m$ entradas (dimensão $m$), $T$ preserva
 \begin{enumerate}
     \item $T(\ket{\phi}+\ket{\psi}) = T(\ket{\phi})+T(\ket{\psi})$
     \item $T(z\ket{\phi})=zT(\ket{\phi})$, $\forall z\in\C$
@@ -92,7 +92,7 @@ Uma vez estabelecida a representação dos estados quânticos, torna-se necessá
 
 Nesse contexto, quando ocorre que a transformação linear $T:\V[n]\rightarrow\V[n]$ é dito que $T$ é um \textit{operador linear}. Uma transformação linear, por conveniência, pode ser representada por uma matriz, o que possibilita a utilização de conceitos de operações entre matrizes e relacioná-las às transformações lineares \cite{dettman1986introduction}. Esse formalismo matemático é fundamental para a descrição das operações realizadas sobre os estados quânticos, constituindo a base sobre a qual se constrói o modelo computacional quântico.
 
-Na computação clássica, a unidade básica de memória é chamada de \textit{bit}, que pode assumir valores entre 0 e 1. Um bit é o potencial elétrico nulo (ou baixo) representado pelo 0 e o potencial elétrico alto representado pelo 1. Na computação quântica a unidade básica de memória é o \textit{qubit} que é representado por um vetor $n$-dimensional de norma 1 e os estados\footnote{O termo estado pode sempre ser identificado como sendo um vetor de norma 1 e pode ser visto como o ``valor'' do qubit antes da medição} de um qubit correspondentes aos valores 0 e 1 são $\ket{0}$ e $\ket{1}$. A possibilidade de combinação linear desses estados, posteriormente denominada superposição, é representada matematicamente por
+Na computação clássica, a unidade básica de memória é chamada de \textit{bit}, que pode assumir o valor 0 ou o valor 1. Um bit é o potencial elétrico nulo (ou baixo) representado pelo 0 e o potencial elétrico positivo (ou alto) representado pelo 1. Na computação quântica a unidade básica de memória é o \textit{qubit}, cujos estados\footnote{O termo estado pode sempre ser identificado como sendo um vetor de norma 1 e ser visto como o ``valor'' do qubit antes da medição.} pertencem a $\C^2$; os estados correspondentes aos valores 0 e 1 são $\ket{0}$ e $\ket{1}$. A possibilidade de combinação linear desses estados, posteriormente denominada superposição, é representada matematicamente por
     \begin{equation}
         \label{eq:estados_superposicao}
         \ket{\phi}=\alpha_0\ket{0}+\alpha_1\ket{1}
@@ -104,7 +104,7 @@ Na computação clássica, a unidade básica de memória é chamada de \textit{b
     
 Os números complexos $\alpha_0$ e $\alpha_1$ são chamados de \textit{amplitudes} do estado $\ket{\phi}$. Diferentemente dos sistemas computacionais tradicionais, nos quais um bit assume apenas um único valor discreto por vez, um sistema quântico pode estar em superposição dos estados $\ket{0}$ e $\ket{1}$. Matematicamente, essa superposição é descrita como uma combinação linear desses estados básicos, conforme apresentado na \autoref{eq:estados_superposicao} \cite[pág. 13]{nielsen_quantum_2002}.
     
-A amplitude complexa $\alpha$ pode ser decomposta unicamente como um produto $e^{i\theta}|\alpha|$, onde $|\alpha|$ é um número real não-negativo correspondente a magnitude $\alpha$, e $e^{i\theta}=\frac{\alpha}{|\alpha|}$ tem norma 1, o valor $\theta$ é conhecido como \textit{fase} e podemos nos referir a $e^{i\theta}$ como um \textit{fator de fase} \cite{Rieffel2000}.
+A amplitude complexa $\alpha$ pode ser decomposta unicamente como um produto $e^{i\theta}|\alpha|$, onde $|\alpha|$ é um número real não-negativo correspondente à magnitude de $\alpha$, e $e^{i\theta}=\frac{\alpha}{|\alpha|}$ tem norma 1, o valor $\theta$ é conhecido como \textit{fase} e é possível referir-se a $e^{i\theta}$ como um \textit{fator de fase} \cite{Rieffel2000}.
 
 O estado de um qubit pode ser caracterizado por dois ângulos $\vartheta$ e $\phi$ de forma:
 \begin{equation}
@@ -146,12 +146,12 @@ onde $0\leq\vartheta\leq\pi$ e $0\leq\phi\leq2\pi$, o que mostra que existe uma 
 
 Antes de tratar das transformações que atuam sobre qubits, é necessário estabelecer como sistemas com múltiplos qubits são representados matematicamente. Para isso, utiliza-se o produto tensorial, que permite combinar os espaços de estados individuais em um espaço composto de maior dimensão.
 
-Na referência \textcite{Marquezino2019} encontramos que, para determinar o estado $\ket{\psi}$ de 2 qubits, se $\ket{\psi}$ for um dos estados da base computacional, então é possível identificar diretamente o estado de cada qubit. Por exemplo, considerando o estado $\ket{\psi}=\ket{10}$, pode-se fatorá-lo da seguinte forma:
+Na referência \textcite{Marquezino2019} encontra-se que, para determinar o estado $\ket{\psi}$ de 2 qubits, se $\ket{\psi}$ for um dos estados da base computacional, então é possível identificar diretamente o estado de cada qubit. Por exemplo, considerando o estado $\ket{\psi}=\ket{10}$, pode-se fatorá-lo da seguinte forma:
 
 $$
     \ket{10}=\ket{1}\otimes\ket{0}=\ket{1}\ket{0}
 $$
-onde $\otimes$ é chamado de \textit{produto de Kronecker} e sua operação esta descrito na \autoref{def:kronecker}.
+onde $\otimes$ é chamado de \textit{produto de Kronecker} e sua operação está descrita na \autoref{def:kronecker}.
 \begin{defi}\label{def:kronecker}
     Seja $A$ uma matriz $m\times n$ e $B$ uma matriz $p\times q$, a operação $\otimes$ entre $A$ e $B$ é dada da seguinte forma:
     \begin{align*}
@@ -192,7 +192,7 @@ onde $\otimes$ é chamado de \textit{produto de Kronecker} e sua operação esta
         \end{array}\right]
     \end{align*}
 \end{defi}
-\noindent observe que a matriz resultante tem dimensão $mp\times nq$. Assim com a \autoref{def:kronecker} teremos que, por exemplo, para $\ket{10}$ o vetor resultante é apresentado na \autoref{eq:produto_externo_ket_10}.
+\noindent observe que a matriz resultante tem dimensão $mp\times nq$. Assim com a \autoref{def:kronecker} tem-se que, por exemplo, para $\ket{10}$ o vetor resultante é apresentado na \autoref{eq:produto_externo_ket_10}.
 \begin{equation}
     \ket{10} =\ket{1}\otimes\ket{0}=\left[\begin{array}{c}
         0 \\
@@ -218,7 +218,7 @@ onde $\otimes$ é chamado de \textit{produto de Kronecker} e sua operação esta
     \label{eq:produto_externo_ket_10}
 \end{equation}
 
-Desta forma, generalizando para uma base $n$ ortonormal teremos que o estado $\ket{\psi}=\ket{\alpha_1\dots\alpha_n}$ para $\alpha_i\in \{0,1\}\ (i=1,\hdots,n)$, será da forma:
+Desta forma, generalizando para uma base $n$ ortonormal tem-se que o estado $\ket{\psi}=\ket{\alpha_1\dots\alpha_n}$ para $\alpha_i\in \{0,1\}\ (i=1,\hdots,n)$, será da forma:
 $$
     \ket{\psi}=\ket{\alpha_1\hdots\alpha_n}=\ket{\alpha_1}\otimes\hdots\otimes\ket{\alpha_n}.
 $$
@@ -235,19 +235,25 @@ pudesse ser expresso como produto tensorial de dois qubits individuais $\ket{\ps
 \noindent Expandindo o produto tensorial e comparando os coeficientes, obtém-se $\alpha\gamma = \dfrac{1}{\sqrt{2}}$, $\alpha\delta=0$, $\beta\gamma=0$ e $\beta\delta=\dfrac{1}{\sqrt{2}}$, sistema que não admite solução. Conclui-se, portanto, que esse estado é \textbf{não-fatorável}, ou seja, não pode ser expresso como produto tensorial de estados individuais. Esse comportamento caracteriza o \textbf{emaranhamento quântico}, definido como a propriedade de um sistema composto que não pode ser fatorado pelo produto de Kronecker, diferentemente de um circuito booleano, no qual o estado de cada junção está sempre definido entre $0$ e $1$ \cite{Marquezino2019, lipton_quantum_2014}. Com essa representação estabelecida, é possível descrever as transformações que atuam sobre esses sistemas, denominadas portas lógicas quânticas.
 
 \subsection{Portas Lógicas Quânticas}
+
+As transformações que atuam sobre estados quânticos são descritas por matrizes com propriedades específicas, reunidas na definição a seguir, apresentada por \textcite[pág. 425]{Anton2012}.
+
+\begin{defi}
+    \label{def:matriz_hermetiana}
+    Uma matriz quadrada complexa $A$ é dita \textbf{unitária} se $$A^{-1}=A^{\dagger},$$ onde $A^{\dagger}$ representa a transposta conjugada de $A$ e $A^{-1}$ a sua matriz inversa. A matriz $A$ é dita \textbf{hermitiana} se $$A^{\dagger}=A.$$
+\end{defi}
+
 Portas lógicas quânticas são transformações lineares $T:\mathbb{C}^n \rightarrow \mathbb{C}^n$, representadas por operadores lineares unitários que atuam sobre o espaço de estados do sistema. No caso particular de um único qubit, cujo espaço de estados é $\mathbb{C}^2$, essas transformações são descritas por matrizes unitárias $2\times 2$. Algumas dessas portas são fixas, como as portas de Pauli e Hadamard, enquanto outras podem depender de parâmetros contínuos, o que permite representar rotações e transformações ajustáveis no espaço de estados. Essas portas parametrizáveis são particularmente relevantes na construção de circuitos variacionais e na modelagem de rotações na esfera de Bloch. Como exemplo de porta fixa, a porta Hadamard bidimensional é dada por:
 
 $$
-    \label{eq:hadamard}
     H=\dfrac{1}{\sqrt{2}}\left[\begin{array}{cc}
             1 & 1 \\
             1 & -1
     \end{array}\right]
 $$
 
-Aplicando a porta Hadamard ao vetor $\ket{0}$, obtém-se:
+\noindent aplicando a porta Hadamard ao vetor $\ket{0}$, obtém-se:
 $$
-    \label{eq:aplicacao_hadamard_0}
     H\ket{0}=H\left[\begin{array}{c}
             1 \\
             0
@@ -263,15 +269,13 @@ $$
     \end{array}\right]=\dfrac{1}{\sqrt{2}}\ket{0}+\dfrac{1}{\sqrt{2}}\ket{1}
 $$
 
-O vetor resultante tem norma 1 e pode ser denotado por $\ket{+}$, isto é:
+\noindent o vetor resultante tem norma 1 e pode ser denotado por $\ket{+}$, isto é:
     $$
-        \label{eq:ket_mais}
         \ket{+}=\dfrac{1}{\sqrt{2}}\ket{0}+\dfrac{1}{\sqrt{2}}\ket{1}
     $$
 
 De forma análoga, ao aplicar a porta Hadamard ao vetor $\ket{1}$, obtém-se:
     $$
-        \label{eq:aplicacao_hadamard_1}
         H\ket{1}=H\left[\begin{array}{c}
              0\\
              1
@@ -291,7 +295,7 @@ que pode ser denotado por $\ket{-}$, isto é:
         \ket{-}=\dfrac{1}{\sqrt{2}}\ket{0}-\dfrac{1}{\sqrt{2}}\ket{1}
     $$
 
-Além da porta Hadamard, outras portas lógicas de uso frequente são apresentadas a seguir. Vale observar que as portas $T$ e $T^{\dagger}$ envolvem exponenciais complexas da forma $e^{\pm\frac{i\pi}{4}}$, que pela fórmula de Euler podem ser reescritas como:
+Além da porta Hadamard, outras portas lógicas de uso frequente são apresentadas a seguir. Vale observar que as portas $T$ e $T^{\dagger}$ envolvem exponenciais complexas da forma $e^{\pm\frac{i\pi}{4}}$, que pela equação de Euler podem ser reescritas como:
     $$
         e^{\pm\frac{i\pi}{4}} = \dfrac{1\pm i}{\sqrt{2}}
     $$
@@ -372,27 +376,27 @@ Além da porta Hadamard, outras portas lógicas de uso frequente são apresentad
     \end{minipage}
     \end{enumerate}
 
-No contexto de circuitos quânticos mais gerais, também se destacam as portas parametrizáveis, nas quais a transformação unitária depende de parâmetros contínuos. No caso de um qubit, destacam-se as rotações em torno dos eixos da esfera de Bloch, dadas por
+No contexto de circuitos quânticos mais gerais, também se destacam as portas parametrizáveis, nas quais a transformação unitária depende de parâmetros contínuos. No caso de um qubit, destacam-se as rotações em torno dos eixos da esfera de Bloch, dadas por:
 
 \begin{align}
-    R_x(\theta)= &
+    R_x(\vartheta)= &
     \left[\begin{array}{cc}
-        \cos\left(\frac{\theta}{2}\right) & -i\sen\left(\frac{\theta}{2}
+        \cos\left(\frac{\vartheta}{2}\right) & -i\sen\left(\frac{\vartheta}{2}
         \right)\\
-        -i\sen\left(\frac{\theta}{2}\right) & \cos\left(\frac{\theta}{2}
+        -i\sen\left(\frac{\vartheta}{2}\right) & \cos\left(\frac{\vartheta}{2}
         \right)
     \end{array}\right], \\
-    R_y(\theta)= &
+    R_y(\vartheta)= &
     \left[\begin{array}{cc}
-        \cos\left(\frac{\theta}{2}\right) & -\sen\left(\frac{\theta}{2}
+        \cos\left(\frac{\vartheta}{2}\right) & -\sen\left(\frac{\vartheta}{2}
         \right)\\
-        \sen\left(\frac{\theta}{2}\right) & \cos\left(\frac{\theta}{2}
+        \sen\left(\frac{\vartheta}{2}\right) & \cos\left(\frac{\vartheta}{2}
         \right)
     \end{array}\right], \\
-    R_z(\theta)= &
+    R_z(\vartheta)= &
     \left[\begin{array}{cc}
-        e^{-i\frac{\theta}{2}} & 0\\
-        0 & e^{i\frac{\theta}{2}}
+        e^{-i\frac{\vartheta}{2}} & 0\\
+        0 & e^{i\frac{\vartheta}{2}}
     \end{array} \right]
 \end{align}
 
@@ -437,14 +441,7 @@ $$
 
 \noindent de modo que $\mathrm{SWAP}\ket{ab}=\ket{ba}$, para $a,b\in\{0,1\}$. Essa operação é particularmente útil em arquiteturas nas quais apenas qubits vizinhos podem interagir.
 
-Como dito no início do capítulo, quaisquer portas lógicas quânticas são matrizes quadradas $n$-dimensionais unitárias e \textcite[pag. 425]{Anton2012} apresenta a seguinte definição.
-
-    \begin{defi}
-        \label{def:matriz_hermetiana}
-        Uma matriz quadrada complexa $A$ é dita \textbf{unitária} se $$A^{-1}=A^{\dagger},$$ onde $A^{\dagger}$ representa a transposta conjugada de $A$ e $A^{-1}$ a sua matriz inversa. A matriz $A$ é dita \textbf{hermitiana} se $$A^{\dagger}=A.$$
-    \end{defi}
-
-\noindent Sendo assim, para qualquer porta quântica $U$, tem-se $UU^{\dagger}=I_n$, onde $I_n$ é a matriz identidade de ordem $n$. Para verificar essa propriedade, tome como exemplo a porta Hadamard aplicada duas vezes a um estado arbitrário $\ket{\phi}$:
+Por serem unitárias (\autoref{def:matriz_hermetiana}), para qualquer porta quântica $U$, tem-se $UU^{\dagger}=I_n$, onde $I_n$ é a matriz identidade de ordem $n$. Para verificar essa propriedade, tome como exemplo a porta Hadamard aplicada duas vezes a um estado arbitrário $\ket{\phi}$:
     $$
         H\cdot H\ket{\phi} = \ket{\phi}.
     $$
@@ -501,15 +498,15 @@ resultado \cite{griffiths2018introduction, Marquezino2019}:
 
 Com isso, apenas uma única medição não possibilita determinar $\ket{\psi}$, sendo necessário preparar o estado repetidamente e realizar múltiplas medições. O estado pode ser reconstruído de forma estatística por meio de técnicas conhecidas como tomografia de estado quântico \cite{james2001measurement}, nas quais diferentes medições são realizadas sobre várias cópias idênticas do sistema.
 
-\section{Computação Quântica de Variáveis Contínuas}\label{subsubsec:cvqc}
+\section{Computação Quântica de Variáveis Contínuas}\label{sec:fund_cv}
 
-A QC fundamenta-se nas propriedades estatísticas das partículas subatômicas, classificadas em duas categorias fundamentais: férmions e bósons \cite{cohen2019quantum}. Os férmions obedecem ao Princípio de Exclusão de Pauli, que impede que duas partículas ocupem simultaneamente o mesmo estado quântico. Por possuírem spin\footnote{O spin é uma propriedade quântica intrínseca associada ao momento angular de uma partícula. Para partículas de spin-$1/2$, os dois resultados possíveis de medição em uma direção fixa podem ser usados para representar os estados básicos de um qubit \cite{nielsen_quantum_2002}.} semi-inteiro ($s = 1/2, 3/2, \dots$), sistemas fermiônicos como elétrons e íons são frequentemente utilizados para a implementação de qubits de spin e estados eletrônicos, em que a natureza inerentemente discreta de seus níveis de energia fornece uma base física robusta para sua implementação como qubits \cite{sakurai2020modern}.
+As plataformas físicas da QC exploram as propriedades estatísticas das partículas subatômicas, classificadas em duas categorias fundamentais: férmions e bósons \cite{cohen2019quantum}. Os férmions obedecem ao Princípio de Exclusão de Pauli, que impede que duas partículas ocupem simultaneamente o mesmo estado quântico. Por possuírem spin\footnote{O spin é uma propriedade quântica intrínseca associada ao momento angular de uma partícula. Para partículas de spin-$1/2$, os dois resultados possíveis de medição em uma direção fixa podem ser usados para representar os estados básicos de um qubit \cite{nielsen_quantum_2002}.} semi-inteiro ($s = 1/2, 3/2, \dots$), sistemas fermiônicos como elétrons e íons são frequentemente utilizados para a implementação de qubits de spin e estados eletrônicos, em que a natureza inerentemente discreta de seus níveis de energia fornece uma base física robusta para sua implementação como qubits \cite{sakurai2020modern}.
 
 Os bósons, por sua vez, não estão sujeitos ao Princípio de Exclusão de Pauli, podendo múltiplas partículas idênticas ocupar o mesmo estado quântico simultaneamente. O exemplo mais proeminente é o dos fótons, que podem ser descritos matematicamente  como osciladores harmônicos quânticos possuidores de infinitos níveis de energia  \cite{braunstein2005quantum}. Essa propriedade permite a codificação de uma vasta quantidade de informação em um único sistema físico, possibilitando estratégias de correção de erros quânticos potencialmente mais eficientes e compactas do que a abordagem tradicional baseada em grandes redes de múltiplos qubits interligados, como os códigos Gottesman-Kitaev-Preskill (GKP) \cite{gottesman2000encoding, weedbrook2012gaussian}.
 
 Vale destacar, contudo, que essa distinção entre férmions e bósons é motivacional, não definitória: qubits podem ser implementados em plataformas bosônicas, como circuitos supercondutores e sistemas fotônicos, assim como qumodes podem ser construídos a partir de graus de liberdade fermiônicos. A distinção fundamental reside, portanto, no espaço de Hilbert adotado: de dimensão finita no caso de qubits, e de dimensão infinita no caso de qumodes \cite{weedbrook2012gaussian}.
 
-A Computação Quântica de Variáveis Contínuas (\textit{Continuous Variables Quantum Computing} - CVQC) processa informação não em bits binários, mas em estados que podem assumir qualquer valor dentro de um intervalo contínuo \cite{braunstein2005quantum}, como amplitudes e fases de campos eletromagnéticos. Analogamente, enquanto a QC convencional opera como um interruptor de luz, transitando entre estados discretos com suas superposições, a CVQC opera de maneira análoga a um \textit{dimmer} \cite{lloyd1999quantum}, capaz de ajustar o brilho a qualquer nível dentro de uma faixa contínua. Mais do que isso, o sistema pode ser preparado em superposição de diferentes níveis dessa faixa, permitindo que múltiplos valores contínuos coexistam quânticamente até o processo de medição.
+A Computação Quântica de Variáveis Contínuas (\textit{Continuous Variables Quantum Computing}, CVQC) processa informação não em bits binários, mas em estados que podem assumir qualquer valor dentro de um intervalo contínuo \cite{braunstein2005quantum}, como amplitudes e fases de campos eletromagnéticos. Analogamente, enquanto a QC convencional opera como um interruptor de luz, transitando entre estados discretos com suas superposições, a CVQC opera de maneira análoga a um \textit{dimmer} \cite{lloyd1999quantum}, capaz de ajustar o brilho a qualquer nível dentro de uma faixa contínua. Mais do que isso, o sistema pode ser preparado em superposição de diferentes níveis dessa faixa, permitindo que múltiplos valores contínuos coexistam quanticamente até o processo de medição.
 
 Do ponto de vista matemático, essa distinção reflete-se no espaço de estados utilizado. Enquanto a computação quântica convencional descreve qubits por vetores em um espaço de Hilbert finito de dimensão dois, tipicamente associado a $\C^2$ \cite{nielsen_quantum_2002}, na CVQC os estados quânticos pertencem a um espaço de Hilbert de dimensão infinita, frequentemente associado a modos bosônicos de campos eletromagnéticos \cite{braunstein2005quantum}. Nessa representação, observáveis como posição e momento, ou equivalentes em termos de quadraturas do campo, assumem valores contínuos \cite{lloyd1999quantum,o2007optical}.
 
@@ -528,7 +525,7 @@ Uma representação particularmente importante para os estados de um qumode é d
 
 O campo eletromagnético quantizado é definido por:
 \begin{equation}
-    \hat{E}(r,t) = \sum \left( E_k(r,t)\hat{a}_k + E_k^{*}(r,t)\hat{a}_k^{\dagger} \right),
+    \hat{E}(r,t) = \sum_k \left( E_k(r,t)\hat{a}_k + E_k^{*}(r,t)\hat{a}_k^{\dagger} \right),
 \end{equation}
 onde $E_k(r,t)$ denota a função de onda complexa do campo clássico, representando os modos do campo,  e $\hat{a}_k$ e $\hat{a}_k^{\dagger}$ 
 correspondem, respectivamente, aos operadores de aniquilação e criação 
@@ -551,11 +548,11 @@ um qumode é descrito por uma superposição contínua,
 \end{equation*}
 Para um único modo quântico, a descrição no espaço de fase envolve duas variáveis reais $(x, p) \in \mathbb{R}^{2}$; no caso de $N$ modos, o espaço de fase possui $2N$ variáveis reais $(x_i, p_i) \in \mathbb{R}^{2N}$. Os estados dos modos admitem ainda uma representação em termos de vetores de estado ou matrizes de densidade no espaço de Hilbert, expressos na base de estados de Fock $\{\ket{n}\}$, com $n = 0, 1, \ldots, \infty$, que constituem os autoestados do operador de número $\displaystyle\hat{n} = \frac{(\hat{x}^2 + \hat{p}^2 - 1)}{2}$.
 
-As portas lógicas em Variáveis Contínuas (CV) são classificadas em dois grupos distintos: gaussianas e não gaussianas. As portas gaussianas compreendem o deslocamento, a compressão, a rotação e o divisor de feixe, ao passo que as portas não gaussianas incluem a porta de fase cúbica e a porta de Kerr \cite{fukui2022building, sharma2020characterizing, weedbrook2012gaussian, serafini_quantum_2023}. A seguir, cada uma dessas operações é apresentada por meio de sua ação sobre estados quânticos, com o auxílio do espaço de fase para a visualização geométrica das transformações. 
+As portas lógicas em Variáveis Contínuas (\textit{Continuous Variables}, CV) são classificadas em dois grupos distintos: gaussianas e não gaussianas. As portas gaussianas compreendem o deslocamento, a compressão, a rotação e o divisor de feixe, ao passo que as portas não gaussianas incluem a porta de fase cúbica e a porta de Kerr \cite{fukui2022building, sharma2020characterizing, weedbrook2012gaussian, serafini_quantum_2023}. A seguir, cada uma dessas operações é apresentada por meio de sua ação sobre estados quânticos, com o auxílio do espaço de fase para a visualização geométrica das transformações. 
 
 A representação dos estados quânticos no espaço de fases é realizada por meio da função de Wigner, denotada por $W(x,p)$, a qual constitui uma distribuição de quase-probabilidade capaz de fornecer uma descrição completa do estado quântico. No formalismo de espaço de fases, essa função corresponde à representação simétrica do operador densidade e pode ser obtida a partir da função característica simétrica do estado. Para um único modo, sua expressão em coordenadas reais é dada por
 \begin{equation}
-W(x,p)=\frac{2}{\pi}\int_{\mathbb{R}} d\eta \; e^{i2p\eta} \langle x-\eta|\rho|x+\eta\rangle,
+W(x,p)=\frac{1}{\pi}\int_{\mathbb{R}} d\eta \; e^{i2p\eta} \langle x-\eta|\rho|x+\eta\rangle,
 \end{equation}
 
 \noindent em que $\eta$ é uma variável auxiliar de integração. Ela não corresponde a uma grandeza física adicional do sistema, mas apenas parametriza deslocamentos em torno da coordenada $x$ na representação em posição.
@@ -564,11 +561,11 @@ Embora normalizada, a função de Wigner não constitui uma distribuição de pr
 
 No caso particular dos estados gaussianos, a função de Wigner assume a forma de uma distribuição gaussiana multivariada positiva, centrada no vetor de primeiros momentos e com largura determinada pela matriz de covariância, admitindo descrição e simulação clássicas mais simples. Em contrapartida, portas não gaussianas, como a porta de Kerr e a porta de fase cúbica, podem introduzir negatividade na função de Wigner, conferindo ao estado recursos necessários para a computação quântica universal em variáveis contínuas. Dessa forma, a função de Wigner atua como ponte entre a descrição algébrica no espaço de Hilbert e a visualização geométrica das transformações induzidas pelas portas quânticas, cuja fundamentação matemática foi estabelecida conforme as obras de \textcite{de_lima_redes_nodate} e \textcite{serafini_quantum_2023} e a biblioteca Strawberry Fields apresentada por \textcite{killoran_strawberry_2019}, cujos efeitos sobre os estados quânticos são ilustrados a seguir.
 
-\subsection{Portas Lógicas}\label{sec:logic_gates_continuous_variables}
+\subsection{Portas Lógicas de qumodes}\label{sec:logic_gates_continuous_variables}
 
-A seguir, serão apresentadas as portas lógicas fundamentais da computação quântica de variáveis contínuas, organizadas em dois grupos: gaussianas e não gaussianas. As portas gaussianas (deslocamento, compressão, divisor de feixe e rotação) são apresentadas primeiro, por constituírem a base das operações lineares sobre qumodes e por admitirem uma descrição analítica mais simples no espaço de fases. Em seguida, são introduzidas as portas não gaussianas (fase cúbica e Kerr), cujo papel é essencial para conferir universalidade à computação quântica em variáveis contínuas, uma vez que operações exclusivamente gaussianas não são suficientes para realizar qualquer transformação unitária arbitrária.
+A seguir, serão apresentadas as portas lógicas fundamentais da computação quântica de variáveis contínuas, organizadas em dois grupos: gaussianas e não gaussianas. As portas gaussianas (deslocamento, compressão, rotação e divisor de feixe) são apresentadas primeiro, por constituírem a base das operações lineares sobre qumodes e por admitirem uma descrição analítica mais simples no espaço de fases. Em seguida, são introduzidas as portas não gaussianas (fase cúbica e Kerr), cujo papel é essencial para conferir universalidade à computação quântica em variáveis contínuas, uma vez que operações exclusivamente gaussianas não são suficientes para realizar qualquer transformação unitária arbitrária.
 
-Para cada porta, descreve-se sua expressão matemática formal, sua ação sobre o estado quântico e o efeito geométrico correspondente no espaço de fases, visualizado por meio da função de Wigner. Essa função foi avaliada numericamente em uma malha bidimensional definida pelas coordenadas $x$ e $p$, calculada por meio do método \texttt{wigner} da biblioteca Strawberry Fields para o estado inicial e para o estado resultante de cada porta. Os valores obtidos foram então utilizados na construção das superfícies tridimensionais e de suas projeções em curvas de nível apresentadas nas figuras a seguir.
+Para cada porta, descreve-se sua expressão matemática formal, sua ação sobre o estado quântico e o efeito geométrico correspondente no espaço de fases, visualizado por meio da função de Wigner. Essa função foi avaliada numericamente em uma malha bidimensional definida pelas coordenadas $x$ e $p$, calculada por meio do método \texttt{wigner} da biblioteca Strawberry Fields para o estado inicial e para o estado resultante de cada porta. Os valores obtidos foram então utilizados na construção das superfícies tridimensionais e de suas projeções em curvas de nível apresentadas nas figuras.
 
 \subsubsection{Portas Gaussianas}
 
@@ -590,8 +587,7 @@ Para uma descrição explícita no espaço de fases real, esse operador correspo
 
 \noindent onde $\Omega = \displaystyle\left(\begin{array}{cc} 0 & 1 \\ -1 & 0 \end{array}\right)$ é a forma simplética, que codifica as relações de comutação canônica, e a amplitude complexa $\alpha$ relaciona-se com as coordenadas do espaço de fases por $\alpha =\displaystyle\frac{(x+ip)}{\sqrt{2}}$.
 
-Do ponto de vista físico, essa operação realiza uma translação rígida no espaço de fases: o vetor de primeiros momentos de um estado é mapeado como $\overline{\mathbf{r}} \mapsto \overline{\mathbf{r}} + \mathbf{r}_0$, sem alteração da matriz de covariância. Em particular, quando aplicada ao estado de vácuo $\ket{0}$, gera o estado coerente $\ket{\alpha}$, com $\alpha=(x+ip)/\sqrt{2}$, de modo que sua função de Wigner corresponde à mesma distribuição gaussiana do vácuo, porém transladada para uma nova posição centralizada em $\mathbf{r}$ no plano $xp$.
-% Do ponto de vista físico, essa operação realiza uma translação rígida no espaço de fases: o vetor de primeiros momentos de um estado é mapeado como $\overline{\mathbf{r}} \mapsto \overline{\mathbf{r}} + \mathbf{r}$, sem alteração da matriz de covariância. Em particular, quando aplicada ao estado de vácuo $\ket{0}$, gera o estado coerente $\ket{\alpha}$, ou $\ket{r}$, satisfazendo $\hat{D}_{\mathbf{r}}\ket{0} = \ket{r}$, o que corresponde visualmente a deslocar a distribuição de Wigner do estado original para uma nova posição centralizada em $\mathbf{r}$ no plano $xp$.
+Do ponto de vista físico, essa operação realiza uma translação rígida no espaço de fases: o vetor de primeiros momentos de um estado é mapeado como $\overline{\mathbf{r}} \mapsto \overline{\mathbf{r}} + \mathbf{r}$, sem alteração da matriz de covariância. Em particular, quando aplicada ao estado de vácuo $\ket{0}$, gera o estado coerente $\ket{\alpha}$, com $\alpha=(x+ip)/\sqrt{2}$, de modo que sua função de Wigner corresponde à mesma distribuição gaussiana do vácuo, porém transladada para uma nova posição centralizada em $\mathbf{r}$ no plano $xp$.
 
 Na implementação computacional via Strawberry Fields, a porta de deslocamento é fornecida como \texttt{Dgate}$(r^{D}, \varphi^{D})$, com $\alpha = r^{D}e^{i\varphi^{D}}$, em que o primeiro parâmetro representa a magnitude do deslocamento no espaço de fases e o segundo representa sua fase. O efeito dessa operação é ilustrado na \autoref{fig:Displacement}, que compara a função de Wigner antes e após a aplicação da porta.
 
@@ -609,16 +605,35 @@ O operador de compressão (\textit{squeezing}) atua reduzindo a flutuação quâ
 
 \begin{equation}
     \label{eq:squeezing_continuous_variables}
-    S(r^{S},\varphi^{S}) = \exp\!\left[\frac{r^{S}}{2}\left(e^{-i\varphi^{S}}\hat{a}^2-e^{i\varphi^{S}}\hat{a}^{\dagger 2}\right)\right]
+    \hat{S}(r^{S},\varphi^{S}) = \exp\!\left[\frac{r^{S}}{2}\left(e^{-i\varphi^{S}}\hat{a}^2-e^{i\varphi^{S}}\hat{a}^{\dagger 2}\right)\right]
 \end{equation}
 com magnitude $r^{S} \geq 0$ e fase $\varphi^{S} \in [0, 2\pi)$. No âmbito da CVQC, a aplicação dessa operação ao estado de vácuo gera o denominado estado de vácuo comprimido, $\hat{S}(r^{S},\varphi^{S})\ket{0} = \ket{r^{S},\varphi^{S}}$, de ampla utilidade tanto em protocolos de codificação quanto em etapas intermediárias de algoritmos quânticos. O efeito geométrico da compressão no espaço de fase é ilustrado na \autoref{fig:squeze}, onde se observa o alongamento da quadratura conjugada à comprimida.
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \caption{Comparação entre a função de Wigner do estado coerente inicial e do estado resultante após a aplicação da porta de compressão $S(1.0)$, exibida em superfície tridimensional com projeção de curvas de nível}
   \includegraphics[width=\linewidth]{figs/wigner_compressao.png}
   \fonte{Elaboração própria, com auxílio da biblioteca Strawberry Fields (2026)}
   \label{fig:squeze}
+\end{figure}
+
+\paragraph*{\textbf{Rotação}:}
+
+A porta de rotação constitui uma das operações em CV que possuem um análogo direto no formalismo de qubits, sendo amplamente empregada em diversas plataformas de computação quântica. Sua representação é dada pela \autoref{eq:rotation_continuous_variables}:
+
+\begin{equation}
+    \label{eq:rotation_continuous_variables}
+    R(\phi)=\exp\!\left[i\frac{\phi}{2}\left(\hat{x}^2+\hat{p}^2-\mathbb{I}\right)\right]
+\end{equation}
+
+Quando aplicada ao estado de vácuo, essa operação não produz efeito, uma vez que o vácuo é invariante por rotações no espaço de fase. Por outro lado, ao atuar sobre um estado coerente, provoca uma rotação de ângulo $\phi$ em torno da origem do espaço de fase, conforme ilustrado na \autoref{fig:rotacao}.
+
+\begin{figure}[htbp]
+  \centering
+  \caption{Comparação entre a função de Wigner do estado coerente inicial e do estado resultante após a aplicação da porta de rotação $R(\pi/4)$, exibida em superfície tridimensional com projeção de curvas de nível}
+  \includegraphics[width=\linewidth]{figs/wigner_rotacao_pi_4.png}
+  \fonte{Elaboração própria, com auxílio da biblioteca Strawberry Fields (2026)}
+  \label{fig:rotacao}
 \end{figure}
 
 \paragraph*{\textbf{Divisor de Feixe}:}
@@ -632,29 +647,10 @@ As operações descritas anteriormente atuam sobre um único modo quântico. Par
 
 \begin{figure}[htbp]
   \centering
-  \caption{Comparação entre a função de Wigner do estado coerente inicial $\ket{10}$ e do estado resultante após a aplicação da porta de divisão de feixe $BS(\pi/4,0.0)$, exibida em superfície tridimensional com projeção de curvas de nível}
+  \caption{Função de Wigner reduzida do primeiro modo, antes e depois da aplicação da porta de divisão de feixe $BS(\pi/4,0.0)$ ao estado $\ket{1,0}$: a negatividade desaparece, sinal do emaranhamento entre os modos; exibida em superfície tridimensional com projeção de curvas de nível}
   \includegraphics[width=\linewidth]{figs/wigner_divisor_de_feixe_fock10.png}
   \fonte{Elaboração própria, com auxílio da biblioteca Strawberry Fields (2026)}
   \label{fig:beam_splitter}
-\end{figure}
-
-\paragraph*{\textbf{Rotação}:}
-
-A porta de rotação constitui a única operação em CV que possui um análogo direto no formalismo de qubits, sendo amplamente empregada em diversas plataformas de computação quântica. Sua representação é dada pela \autoref{eq:rotation_continuous_variables}:
-
-\begin{equation}
-    \label{eq:rotation_continuous_variables}
-    R(\phi)=\exp\!\left[i\frac{\phi}{2}\left(\hat{x}^2+\hat{p}^2-\mathbb{I}\right)\right]
-\end{equation}
-
-Quando aplicada ao estado de vácuo, essa operação não produz efeito, uma vez que o vácuo é invariante por rotações no espaço de fase. Por outro lado, ao atuar sobre um estado coerente, provoca uma rotação de ângulo $\phi$ em torno da origem do espaço de fase, conforme ilustrado na \autoref{fig:rotacao}.
-
-\begin{figure}[htbp]
-  \centering
-  \caption{Comparação entre a função de Wigner do estado coerente inicial e do estado resultante após a aplicação da porta de rotação $R(\pi/2)$, exibida em superfície tridimensional com projeção de curvas de nível}
-  \includegraphics[width=\linewidth]{figs/wigner_rotacao_pi_4.png}
-  \fonte{Elaboração própria, com auxílio da biblioteca Strawberry Fields (2026)}
-  \label{fig:rotacao}
 \end{figure}
 
 \subsubsection{Portas não gaussianas}
@@ -688,10 +684,8 @@ Embora ambas desempenhem papéis equivalentes nos algoritmos quânticos, diferem
     \label{fig:kerr_gate}
 \end{figure}
 
-\section{Algumas Tecnologias em Computação Quântica}
+\subsection{Plataformas Fotônicas}\label{sec:fund_fotonica}
 
-Qubits fotônicos utilizam fótons para representar estados quânticos, codificando informação em propriedades como polarização, fase ou caminho. Sua principal vantagem reside na operação em temperatura ambiente e na capacidade de propagação a longas distâncias sem decoerência, tornando-os especialmente adequados para comunicações quânticas. A implementação computacional ocorre via circuitos ópticos integrados, com fontes de fótons entrelaçados, interferômetros reconfiguráveis e detectores de fóton único. Apesar do potencial para escalabilidade modular, o controle preciso do entrelaçamento fotônico permanece um desafio técnico significativo \cite{slussarenko2019photonic}. Entre os principais atores do setor, destaca-se a Xanadu, sediada em Toronto, Canadá, cujos processadores exploram variáveis contínuas por meio de estados de luz squeezed entrelaçados em arranjos interferométricos programáveis. Em 2022, a empresa lançou o \textit{Borealis}, com 216 qumodes comprimidos disponíveis em nuvem pública \cite{xanadu2026borealis}. A startup francesa Quandela, oriunda do CNRS e da Universidade Paris-Saclay, desenvolveu fontes de fóton único de alta eficiência e, em novembro de 2022, inaugurou a primeira plataforma europeia de computação quântica fotônica em nuvem \cite{quandela2022european}.
+O paradigma de variáveis contínuas tem sua realização mais direta em plataformas fotônicas, nas quais cada qumode corresponde a um modo do campo eletromagnético e as portas gaussianas apresentadas acima são implementadas por elementos ópticos lineares, como divisores de feixe, defasadores e fontes de luz comprimida \cite{slussarenko2019photonic, fukui2022building}. A informação propaga-se a longas distâncias com baixa decoerência, mas o controle preciso do entrelaçamento entre muitos modos e a realização das portas não gaussianas permanecem desafios técnicos significativos \cite{slussarenko2019photonic}.
 
-Qubits de íons aprisionados são obtidos pelo confinamento de íons em campos eletromagnéticos e pela manipulação de seus estados internos via lasers. Essa abordagem se distingue por longos tempos de coerência, alta fidelidade de portas lógicas e conectividade total entre qubits, ainda que as operações sejam comparativamente lentas \cite{bruzewicz_trapped-ion_2019}. A IonQ, empresa pioneira no setor, emprega íons de itérbio com arquitetura \textit{all-to-all}; seu sistema \textit{Aria} (2022) conta com 25 qubits físicos e 23–25 qubits algorítmicos (\#AQ) \cite{ionq2022}. Já a Quantinuum, resultante da fusão entre Honeywell Quantum Solutions e Cambridge Quantum, opera com foco em alta fidelidade, tendo disponibilizado comercialmente o \textit{System Model H1} \cite{quantinuum2022} desde 2020, posteriormente expandido de 10–12 para 20 qubits totalmente conectados.
-
-Qubits supercondutores do tipo transmon constituem atualmente a abordagem mais difundida em hardware quântico. Baseados em circuitos de Josephson operando a temperaturas criogênicas (\textasciitilde 15 mK) e controlados por pulsos de micro-ondas, combinam fabricação compatível com técnicas de microeletrônica e alta velocidade de operação \cite{koch2007charge}. A IBM, pioneira no acesso público a processadores quânticos reais desde 2016, disponibiliza via \textit{IBM Quantum Experience} dispositivos de 5 a mais de 100 qubits, tendo alcançado em 2021 o marco de 127 qubits com o chip \textit{Eagle} \cite{ibm2022quantumEagle}. O Google, por sua vez, embora não ofereça acesso público direto, registrou em 2019 um marco histórico com o chip \textit{Sycamore} (53 qubits), ao demonstrar vantagem quântica em uma tarefa de amostragem executada em 200 segundos \cite{arute_quantum_2019}.
+Entre os desenvolvimentos nessa direção, destaca-se a Xanadu, cujos processadores exploram variáveis contínuas por meio de estados de luz comprimida entrelaçados em arranjos interferométricos programáveis. Em 2022, a empresa disponibilizou em nuvem pública o processador \textit{Borealis}, com 216 qumodes comprimidos \cite{xanadu2026borealis}, mas descontinuou o projeto no início do ano de 2023 \cite{xanadu2023borealisretired}. A mesma empresa desenvolve o Strawberry Fields \cite{killoran_strawberry_2019}, biblioteca empregada nas simulações deste trabalho, de modo que os circuitos aqui estudados são descritos na mesma linguagem de portas do hardware fotônico disponível.
